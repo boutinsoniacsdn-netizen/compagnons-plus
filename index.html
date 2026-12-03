@@ -3548,8 +3548,19 @@ supprimer.type = "button";
 supprimer.textContent = "🗑️ Supprimer";
 
 supprimer.onclick = async () => {
-    if (!confirm("Supprimer définitivement cette publication ?")) return;
+    const fenetre = document.getElementById("fenetreSuppressionPublication");
 
+fenetre.returnValue = "";
+
+const confirmation = new Promise(resolve => {
+    fenetre.addEventListener("close", () => {
+        resolve(fenetre.returnValue === "supprimer");
+    }, { once: true });
+});
+
+fenetre.showModal();
+
+if (!(await confirmation)) return;
     const { error } = await supabaseClient
         .from("publications")
         .delete()
@@ -3930,5 +3941,53 @@ document.getElementById("enregistrerModificationPublication").onclick =
         </div>
     </div>
 </div>
+<!-- 💜 COMPAGNONS+ — FENÊTRE DE SUPPRESSION -->
+
+<dialog id="fenetreSuppressionPublication"
+        style="
+        border:none;
+        border-radius:18px;
+        padding:25px;
+        width:90%;
+        max-width:450px;
+        box-shadow:0 15px 45px rgba(0,0,0,0.25);
+        ">
+
+    <h2 style="color:#70449b;margin-top:0;">
+        🗑️ Supprimer ma publication
+    </h2>
+
+    <p>
+        Es-tu certaine de vouloir supprimer cette publication ?
+    </p>
+
+    <p style="color:#b53d55;font-weight:bold;">
+        ⚠️ Cette action est définitive et irréversible.
+    </p>
+
+    <form method="dialog"
+          style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:25px;">
+
+        <button type="submit"
+                value="annuler"
+                style="background:#eeeeee;color:#333;">
+            Annuler
+        </button>
+
+        <button type="submit"
+                value="supprimer"
+                style="background:#b53d55;color:white;">
+            🗑️ Supprimer définitivement
+        </button>
+
+    </form>
+
+</dialog>
+
+<style>
+    #fenetreSuppressionPublication::backdrop {
+        background:rgba(20,12,35,0.7);
+    }
+</style>
 </body>
 </html>
