@@ -3753,8 +3753,9 @@ function fermerModificationPublication() {
     publicationEnModification = null;
 }
 
-document.getElementById("annulerModificationPublication").onclick =
-    fermerModificationPublication;
+document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("annulerModificationPublication").onclick =
+        fermerModificationPublication;
 
 document.getElementById("enregistrerModificationPublication").onclick =
     async () => {
@@ -3797,6 +3798,7 @@ document.getElementById("enregistrerModificationPublication").onclick =
         bouton.disabled = false;
     }
 };
+});
 </script>
 <!-- Fenêtre d'aperçu des annonces Compagnons+ -->
 <div id="fenetreApercuAnnonce" hidden
@@ -3826,64 +3828,7 @@ document.getElementById("enregistrerModificationPublication").onclick =
 
   </div>
 </div>
-<!-- 💜 COMPAGNONS+ — FENÊTRE DE MODIFICATION DES PUBLICATIONS -->
-<div id="fenetreModificationPublication"
-     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);
-            z-index:99999;align-items:center;justify-content:center;padding:15px;">
 
-  <div style="background:white;border-radius:18px;padding:25px;
-              width:100%;max-width:650px;max-height:90vh;overflow-y:auto;
-              box-shadow:0 10px 40px rgba(0,0,0,0.25);">
-
-    <h2 style="color:#70449b;margin-top:0;">
-      ✏️ Modifier ma publication
-    </h2>
-
-    <label for="texteModificationPublication">
-      📝 Texte de la publication
-    </label>
-
-    <textarea id="texteModificationPublication"
-              rows="8"
-              style="width:100%;box-sizing:border-box;margin-top:10px;
-                     padding:12px;border:1px solid #ccc;border-radius:10px;
-                     resize:vertical;"></textarea>
-
-    <h3>📸 Photos et vidéos actuelles</h3>
-
-    <div id="mediasModificationPublication"
-         style="display:flex;flex-wrap:wrap;gap:12px;"></div>
-
-    <h3>➕ Ajouter des photos ou vidéos</h3>
-
-    <input type="file"
-           id="ajouterMediasModification"
-           accept="image/*,video/*"
-           multiple>
-
-    <div style="display:flex;justify-content:flex-end;
-                flex-wrap:wrap;gap:10px;margin-top:25px;">
-
-      <button type="button"
-              id="annulerModificationPublication"
-              style="background:#eee;color:#333;">
-        ↩️ Annuler
-      </button>
-
-      <button type="button"
-              id="enregistrerModificationPublication"
-              style="background:#70449b;color:white;">
-        💜 Enregistrer les modifications
-      </button>
-
-    </div>
-
-    <p id="messageModificationPublication"
-       role="status"
-       style="margin-bottom:0;"></p>
-
-  </div>
-</div>
 <!-- 💜 COMPAGNONS+ — FENÊTRE DE MODIFICATION -->
 
 <div id="fenetreModificationPublication"
@@ -3934,6 +3879,15 @@ document.getElementById("enregistrerModificationPublication").onclick =
         </h3>
 
         <div id="apercuMediasModification"></div>
+        <h3 style="color:#70449b;">
+            ➕ Ajouter des photos ou vidéos
+        </h3>
+
+<input type="file"
+       id="ajouterMediasModification"
+       accept="image/*,video/*"
+       multiple
+       style="width:100%;margin-bottom:15px;">
 
         <p id="messageModificationPublication"
            role="status"
