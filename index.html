@@ -3587,6 +3587,33 @@ masquer.textContent =
 masquer.onclick = async () => {
     const nouvelleVisibilite =
         publication.visibilite === "public" ? "prive" : "public";
+const fenetre = document.getElementById("fenetreVisibilitePublication");
+const rendrePrive = nouvelleVisibilite === "prive";
+
+document.getElementById("titreVisibilitePublication").textContent =
+    rendrePrive
+        ? "🔒 Masquer ma publication"
+        : "🌍 Rendre ma publication publique";
+
+document.getElementById("texteVisibilitePublication").textContent =
+    rendrePrive
+        ? "Souhaites-tu masquer cette publication au public ?"
+        : "Souhaites-tu rendre cette publication publique ?";
+
+document.getElementById("confirmerVisibilitePublication").textContent =
+    rendrePrive ? "🔒 Masquer au public" : "🌍 Rendre publique";
+
+fenetre.returnValue = "";
+
+const confirmation = new Promise(resolve => {
+    fenetre.addEventListener("close", () => {
+        resolve(fenetre.returnValue === "confirmer");
+    }, { once: true });
+});
+
+fenetre.showModal();
+
+if (!(await confirmation)) return;
 
     const { error } = await supabaseClient
         .from("publications")
@@ -3611,6 +3638,38 @@ epingler.textContent = publication.est_epinglee
     : "📌 Épingler";
 
 epingler.onclick = async () => {
+const fenetre = document.getElementById("fenetreEpinglagePublication");
+const desepingler = publication.est_epinglee;
+
+document.getElementById("titreEpinglagePublication").textContent =
+    desepingler
+        ? "📌 Désépingler ma publication"
+        : "📌 Épingler ma publication";
+
+document.getElementById("texteEpinglagePublication").textContent =
+    desepingler
+        ? "Souhaites-tu désépingler cette publication ?"
+        : "Souhaites-tu épingler cette publication sur ton profil ?";
+
+document.getElementById("informationEpinglagePublication").textContent =
+    desepingler
+        ? "💜 Cette publication retrouvera sa place chronologique."
+        : "💜 Cette publication apparaîtra en haut de ton fil d'actualité. Tu peux épingler un maximum de 3 publications.";
+
+document.getElementById("confirmerEpinglagePublication").textContent =
+    desepingler ? "Désépingler" : "📌 Épingler";
+
+fenetre.returnValue = "";
+
+const confirmation = new Promise(resolve => {
+    fenetre.addEventListener("close", () => {
+        resolve(fenetre.returnValue === "confirmer");
+    }, { once: true });
+});
+
+fenetre.showModal();
+
+if (!(await confirmation)) return;
 
     if (!publication.est_epinglee) {
         const { count, error: erreurCompte } = await supabaseClient
@@ -3986,6 +4045,100 @@ document.getElementById("enregistrerModificationPublication").onclick =
 
 <style>
     #fenetreSuppressionPublication::backdrop {
+        background:rgba(20,12,35,0.7);
+    }
+</style>
+<!-- 💜 COMPAGNONS+ — FENÊTRE DE VISIBILITÉ -->
+
+<dialog id="fenetreVisibilitePublication"
+        style="
+        border:none;
+        border-radius:18px;
+        padding:25px;
+        width:90%;
+        max-width:450px;
+        box-shadow:0 15px 45px rgba(0,0,0,0.25);
+        ">
+
+    <h2 id="titreVisibilitePublication"
+        style="color:#70449b;margin-top:0;">
+    </h2>
+
+    <p id="texteVisibilitePublication"></p>
+
+    <p id="informationVisibilitePublication"
+       style="color:#70449b;font-weight:bold;">
+    </p>
+
+    <form method="dialog"
+          style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:25px;">
+
+        <button type="submit"
+                value="annuler"
+                style="background:#eeeeee;color:#333;">
+            Annuler
+        </button>
+
+        <button type="submit"
+                id="confirmerVisibilitePublication"
+                value="confirmer"
+                style="background:#70449b;color:white;">
+            Confirmer
+        </button>
+
+    </form>
+
+</dialog>
+
+<style>
+    #fenetreVisibilitePublication::backdrop {
+        background:rgba(20,12,35,0.7);
+    }
+</style>
+<!-- 💜 COMPAGNONS+ — FENÊTRE D'ÉPINGLAGE -->
+
+<dialog id="fenetreEpinglagePublication"
+        style="
+        border:none;
+        border-radius:18px;
+        padding:25px;
+        width:90%;
+        max-width:450px;
+        box-shadow:0 15px 45px rgba(0,0,0,0.25);
+        ">
+
+    <h2 id="titreEpinglagePublication"
+        style="color:#70449b;margin-top:0;">
+    </h2>
+
+    <p id="texteEpinglagePublication"></p>
+
+    <p id="informationEpinglagePublication"
+       style="color:#70449b;font-weight:bold;">
+    </p>
+
+    <form method="dialog"
+          style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:25px;">
+
+        <button type="submit"
+                value="annuler"
+                style="background:#eeeeee;color:#333;">
+            Annuler
+        </button>
+
+        <button type="submit"
+                id="confirmerEpinglagePublication"
+                value="confirmer"
+                style="background:#70449b;color:white;">
+            Confirmer
+        </button>
+
+    </form>
+
+</dialog>
+
+<style>
+    #fenetreEpinglagePublication::backdrop {
         background:rgba(20,12,35,0.7);
     }
 </style>
