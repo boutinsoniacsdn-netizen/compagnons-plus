@@ -3431,9 +3431,10 @@ document.getElementById("boutonPublierFil")
                 .getPublicUrl(chemin);
 
             medias.push({
-                type: fichier.type.startsWith("video/") ? "video" : "photo",
-                url: data.publicUrl
-            });
+    type: fichier.type.startsWith("video/") ? "video" : "photo",
+    url: data.publicUrl,
+    chemin: chemin
+});
         }
 
         const { error } = await supabaseClient
@@ -3459,7 +3460,24 @@ document.getElementById("boutonPublierFil")
     }
 });
 // 💜 COMPAGNONS+ — AFFICHAGE DU FIL PERSONNEL
+// COMPAGNONS+ - URL SECURISEES DES MEDIAS
 
+async function obtenirUrlMediaPublication(media) {
+    if (!media || !media.chemin) {
+        return null;
+    }
+
+    const { data, error } = await supabaseClient.storage
+        .from("publications-medias")
+        .createSignedUrl(media.chemin, 300);
+
+    if (error) {
+        console.error("Erreur de lecture du média :", error);
+        return null;
+    }
+
+    return data.signedUrl;
+}
 async function chargerPublicationsPersonnelles() {
 
     const conteneur = document.getElementById(
@@ -3730,7 +3748,8 @@ if (!(await confirmation)) return;
 
         for (const media of medias) {
 
-            if (!media.url) continue;
+            const urlSecurisee = await obtenirUrlMediaPublication(media);
+            if (!urlSecurisee) continue;
 
             let element;
 
@@ -3742,7 +3761,7 @@ if (!(await confirmation)) return;
                 element.alt = "Photo de la publication";
             }
 
-            element.src = media.url;
+            element.src = urlSecurisee;
             element.style.cssText =
                 "display:block;width:100%;height:auto;max-height:650px;" +
                 "object-fit:contain;border-radius:12px;margin-top:12px;";
@@ -3757,7 +3776,7 @@ if (!(await confirmation)) return;
 
 let publicationEnModification = null;
 
-function ouvrirModificationPublication(publication) {
+async function ouvrirModificationPublication(publication) {
     publicationEnModification = publication;
 
     const fenetre = document.getElementById("fenetreModificationPublication");
@@ -3781,19 +3800,20 @@ if (!Array.isArray(medias)) {
     medias = medias ? [medias] : [];
 }
 
-medias.forEach((media) => {
+for (const media of medias) {
 
-    if (!media || !media.url) return;
+    const urlSecurisee = await obtenirUrlMediaPublication(media);
+    if (!urlSecurisee) continue;
 
     const estVideo =
         media.type === "video" ||
-        /\.(mp4|webm|mov)(\?|$)/i.test(media.url);
+        /\.(mp4|webm|mov)$/i.test(media.chemin);
 
     const element = document.createElement(
         estVideo ? "video" : "img"
     );
 
-    element.src = media.url;
+    element.src = urlSecurisee;
 
     if (estVideo) {
         element.controls = true;
@@ -3812,7 +3832,7 @@ medias.forEach((media) => {
     `;
 
     apercu.appendChild(element);
-});
+}
 
     document.getElementById("messageModificationPublication").textContent = "";
     fenetre.style.display = "flex";
