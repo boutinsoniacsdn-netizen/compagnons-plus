@@ -3739,6 +3739,20 @@ optionsAnnonce.appendChild(bouton);
 });
 
 menuAnnonce.append(boutonMenu, optionsAnnonce);
+      
+// 💜 COMPAGNONS+ — AFFICHAGE DE LA REGION
+
+if (annonce.region && annonce.region.trim() !== "") {
+    const regionAnnonce = document.createElement("span");
+
+    regionAnnonce.textContent = " — 📍 " + annonce.region.trim();
+
+    regionAnnonce.style.cssText =
+        "font-size:13px;font-weight:normal;color:#7952a0;";
+
+    titre.appendChild(regionAnnonce);
+}
+      
 enteteAnnonce.append(titre, menuAnnonce);
 
 carte.append(enteteAnnonce, categorie, description, prix);
