@@ -279,10 +279,72 @@ a {
     👁️ Afficher mon profil
   </button>
 </div>
+  <!-- 💜 COMPAGNONS+ — LISTE DES PROFILS PROFESSIONNELS -->
 
-<div id="listeProfilsEntreprises"></div>
-<div id="listeProfilsEmployes"></div>
+  <div id="listeProfilsEntreprises"></div>
+  <div id="listeProfilsEmployes"></div>
   </section>
+<!-- 💜 COMPAGNONS+ — PROFIL PROFESSIONNEL -->
+
+<section class="card hidden" id="pageProfilEntreprise">
+
+  <h2>💜 Mon profil professionnel Compagnons+</h2>
+
+  <div id="enteteProfilEntreprise">
+
+    <!-- Photo de couverture professionnelle -->
+
+    <div style="height:220px;background:#ddd;border-radius:15px;overflow:hidden;">
+
+      <img id="couvertureProfilEntreprise"
+           alt="Photo de couverture professionnelle"
+           style="width:100%;height:100%;object-fit:cover;display:none;">
+
+    </div>
+
+    <!-- Logo professionnel -->
+
+    <div style="position:relative;margin-top:-65px;margin-left:25px;width:120px;height:120px;z-index:2;">
+
+      <img id="logoProfilEntreprise"
+           alt="Logo professionnel"
+           style="width:120px;height:120px;box-sizing:border-box;border-radius:50%;object-fit:contain;border:4px solid white;background:#eee3fa;display:none;">
+
+    </div>
+
+    <h2 id="nomProfilEntreprise"></h2>
+
+    <p id="typeProfilEntreprise"></p>
+
+    <p id="descriptionProfilEntreprise"></p>
+
+    <button type="button" id="modifierProfilEntreprise">
+      🎨 Personnaliser mon profil
+    </button>
+
+  </div>
+
+  <hr>
+
+  <!-- Création des publications professionnelles -->
+
+  <div id="creationPublicationEntreprise"></div>
+
+  <!-- Annonces professionnelles -->
+
+  <div id="filAnnoncesEntreprise"></div>
+
+  <!-- Feed des publications professionnelles -->
+
+  <div id="filPublicationsEntreprise"></div>
+
+  <hr>
+
+  <button type="button" id="retourListeProfilsEntreprise">
+    ⬅️ Retour à mes profils
+  </button>
+
+</section>
 
 <section class="card hidden" id="pageProfilPersonnel">
   <h2>💜 Mon profil Compagnons+</h2>
@@ -3816,7 +3878,184 @@ liensMedias.push({
     bouton.disabled = false;
   }
 });
-document.getElementById("boutonProfilPersonnel").addEventListener("click", () => {
+// 💜 COMPAGNONS+ — CHARGEMENT DES PROFILS PROFESSIONNELS
+// 💜 COMPAGNONS+ — OUVERTURE DU PROFIL PROFESSIONNEL
+
+async function ouvrirProfilEntreprise(entrepriseId) {
+
+    const { data: { user }, error: erreurUtilisateur } =
+        await supabaseClient.auth.getUser();
+
+    if (erreurUtilisateur || !user) {
+        alert("Vous devez être connecté.");
+        return;
+    }
+
+    const { data: entreprise, error } = await supabaseClient
+        .from("entreprises")
+        .select("id, nom, type, description, logo_url, photo_couverture")
+        .eq("id", entrepriseId)
+        .eq("proprietaire_id", user.id)
+        .single();
+
+    if (error || !entreprise) {
+        console.error("Erreur profil professionnel :", error);
+        alert("Impossible d'ouvrir ce profil professionnel.");
+        return;
+    }
+
+    entrepriseActiveId = entreprise.id;
+
+    document.getElementById("nomProfilEntreprise").textContent =
+        entreprise.nom || "Mon entreprise";
+
+    document.getElementById("typeProfilEntreprise").textContent =
+        entreprise.type || "Entreprise";
+
+    document.getElementById("descriptionProfilEntreprise").textContent =
+        entreprise.description || "Aucune description.";
+
+    const couverture = document.getElementById("couvertureProfilEntreprise");
+
+    if (entreprise.photo_couverture) {
+        couverture.src = entreprise.photo_couverture;
+        couverture.style.display = "block";
+    } else {
+        couverture.removeAttribute("src");
+        couverture.style.display = "none";
+    }
+
+    const logo = document.getElementById("logoProfilEntreprise");
+
+    if (entreprise.logo_url) {
+        logo.src = entreprise.logo_url;
+        logo.style.display = "block";
+    } else {
+        logo.removeAttribute("src");
+        logo.style.display = "none";
+    }
+
+    document.getElementById("creationPublicationEntreprise").replaceChildren();
+    document.getElementById("filAnnoncesEntreprise").replaceChildren();
+    document.getElementById("filPublicationsEntreprise").replaceChildren();
+
+    document.querySelectorAll("main > section").forEach(section => {
+        section.classList.add("hidden");
+    });
+
+    document.getElementById("pageProfilEntreprise")
+        .classList.remove("hidden");
+
+    window.scrollTo(0, 0);
+}
+// 💜 COMPAGNONS+ — RETOUR A LA LISTE DES PROFILS
+
+document.getElementById("retourListeProfilsEntreprise")
+    .addEventListener("click", async () => {
+
+        document.getElementById("pageProfilEntreprise")
+            .classList.add("hidden");
+
+        document.getElementById("profilPersonnel")
+            .classList.remove("hidden");
+
+        sessionStorage.setItem(
+            "dernierePageCompagnons",
+            "profilPersonnel"
+        );
+
+        await chargerProfilsEntreprises();
+
+        window.scrollTo(0, 0);
+    });
+// 💜 COMPAGNONS+ — PERSONNALISATION DEPUIS LE PROFIL PROFESSIONNEL
+
+document.getElementById("modifierProfilEntreprise")
+    .addEventListener("click", async () => {
+
+        if (!entrepriseActiveId) {
+            alert("Aucune entreprise sélectionnée.");
+            return;
+        }
+
+        const entrepriseId = entrepriseActiveId;
+
+        await ouvrirPersonnalisationEntreprise(entrepriseId);
+
+        const fenetre = document.getElementById(
+            "fenetrePersonnalisationEntreprise"
+        );
+
+        if (fenetre) {
+
+            fenetre.addEventListener("close", async () => {
+
+                if (
+                    entrepriseActiveId === entrepriseId &&
+                    !document.getElementById("pageProfilEntreprise")
+                        .classList.contains("hidden")
+                ) {
+                    await ouvrirProfilEntreprise(entrepriseId);
+                }
+
+            }, { once: true });
+        }
+    });
+async function chargerProfilsEntreprises() {
+
+    const liste = document.getElementById("listeProfilsEntreprises");
+
+    liste.replaceChildren();
+
+    const { data: { user }, error: erreurUtilisateur } =
+        await supabaseClient.auth.getUser();
+
+    if (erreurUtilisateur || !user) return;
+
+    const { data: entreprises, error } = await supabaseClient
+        .from("entreprises")
+        .select("id, nom, type, description, logo_url, photo_couverture")
+        .eq("proprietaire_id", user.id)
+        .order("created_at", { ascending: true });
+
+    if (error) {
+        console.error("Erreur profils entreprises :", error);
+        liste.textContent = "Impossible de charger vos profils professionnels.";
+        return;
+    }
+
+    for (const entreprise of entreprises || []) {
+
+        const carte = document.createElement("div");
+
+        carte.className = "entry";
+        carte.style.marginTop = "15px";
+
+        const titre = document.createElement("h3");
+
+        titre.textContent = "🏢 " + entreprise.nom;
+
+        const description = document.createElement("p");
+
+        description.textContent =
+            "Profil professionnel — " + (entreprise.type || "Entreprise");
+
+        const bouton = document.createElement("button");
+
+        bouton.type = "button";
+
+        bouton.textContent = "👁️ Afficher le profil professionnel";
+
+        bouton.onclick = () => {
+            ouvrirProfilEntreprise(entreprise.id);
+        };
+
+        carte.append(titre, description, bouton);
+
+        liste.appendChild(carte);
+    }
+}
+document.getElementById("boutonProfilPersonnel").addEventListener("click", async () => {
     sessionStorage.setItem('dernierePageCompagnons', 'profilPersonnel');
     document.querySelectorAll("main > section").forEach(section => {
         section.classList.add("hidden");
@@ -3824,6 +4063,8 @@ document.getElementById("boutonProfilPersonnel").addEventListener("click", () =>
 
     document.getElementById("profilPersonnel").classList.remove("hidden");
     document.getElementById("menuCompte").classList.add("hidden");
+
+    await chargerProfilsEntreprises();
 });
 document.getElementById("ouvrirProfilPersonnel").addEventListener("click", async () => {
     document.getElementById("profilPersonnel").classList.add("hidden");
