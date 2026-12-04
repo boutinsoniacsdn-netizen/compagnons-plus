@@ -328,7 +328,50 @@ a {
 
   <!-- Création des publications professionnelles -->
 
-  <div id="creationPublicationEntreprise"></div>
+  <div id="creationPublicationEntreprise" class="card">
+
+    <h3>🐾 Quoi de neuf dans votre entreprise ?</h3>
+
+    <textarea
+        id="texteNouvellePublicationEntreprise"
+        placeholder="Partagez les actualités, les activités et les moments de votre établissement..."
+        rows="4"
+        style="width:100%;box-sizing:border-box;"
+    ></textarea>
+
+    <label for="mediaNouvellePublicationEntreprise">
+        📷 Photos et 🎥 vidéos
+    </label>
+
+    <input
+        type="file"
+        id="mediaNouvellePublicationEntreprise"
+        accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+        multiple
+    >
+
+    <div id="apercuMediasPublicationEntreprise"></div>
+
+    <label for="visibilitePublicationEntreprise">
+        🔐 Visibilité de la publication
+    </label>
+
+    <select id="visibilitePublicationEntreprise">
+        <option value="public">🌍 Publique</option>
+        <option value="prive">🔒 Privée</option>
+    </select>
+
+    <button
+        type="button"
+        id="boutonPublierEntreprise"
+        style="margin-top:15px;"
+    >
+        💜 Publier
+    </button>
+
+    <p id="messagePublicationEntreprise" role="status"></p>
+
+</div>
 
   <!-- Annonces professionnelles -->
 
@@ -1989,6 +2032,17 @@ function mettreAJourNavigation() {
   }
 }
 function show(id) {
+    if (
+        document.getElementById("boutonPublierEntreprise")?.disabled &&
+        utilisateurConnecteId &&
+        id !== "pageProfilEntreprise" &&
+        id !== "connexion"
+    ) {
+        alert(
+            "Veuillez attendre la fin de la publication en cours."
+        );
+        return;
+    }
   if (utilisateurConnecteId && id !== 'connexion') {
     sessionStorage.setItem('dernierePageCompagnons', id);
   }
@@ -3880,8 +3934,631 @@ liensMedias.push({
 });
 // 💜 COMPAGNONS+ — CHARGEMENT DES PROFILS PROFESSIONNELS
 // 💜 COMPAGNONS+ — OUVERTURE DU PROFIL PROFESSIONNEL
+// 💜 COMPAGNONS+ — APERCUS DES MEDIAS PROFESSIONNELS
 
+let fichiersPublicationEntreprise = [];
+let publicationEntrepriseEnCours = false;
+let urlsApercuPublicationEntreprise = [];
+// 💜 COMPAGNONS+ — PROTECTION CONTRE LA FERMETURE ACCIDENTELLE
+
+window.addEventListener("beforeunload", function (event) {
+
+    if (publicationEntrepriseEnCours) {
+
+        event.preventDefault();
+        event.returnValue = true;
+
+    }
+
+});
+
+function nettoyerApercusPublicationEntreprise() {
+    urlsApercuPublicationEntreprise.forEach(url => {
+        URL.revokeObjectURL(url);
+    });
+
+    urlsApercuPublicationEntreprise = [];
+}
+
+function afficherApercusPublicationEntreprise() {
+
+    nettoyerApercusPublicationEntreprise();
+
+    const zone = document.getElementById(
+        "apercuMediasPublicationEntreprise"
+    );
+
+    zone.replaceChildren();
+
+    zone.style.cssText =
+        "display:flex;flex-wrap:wrap;gap:12px;margin-top:15px;";
+
+    fichiersPublicationEntreprise.forEach((fichier, index) => {
+
+        const carte = document.createElement("div");
+
+        carte.style.cssText =
+            "width:160px;padding:10px;border:1px dashed #7952a5;" +
+            "border-radius:10px;background:#f5f1fa;";
+
+        const url = URL.createObjectURL(fichier);
+
+        urlsApercuPublicationEntreprise.push(url);
+
+        const media = document.createElement(
+            fichier.type.startsWith("video/") ? "video" : "img"
+        );
+
+        media.src = url;
+
+        media.style.cssText =
+            "width:100%;height:130px;object-fit:contain;" +
+            "border-radius:8px;background:white;";
+
+        if (fichier.type.startsWith("video/")) {
+            media.controls = true;
+            media.preload = "metadata";
+        } else {
+            media.alt = fichier.name;
+        }
+
+        const nom = document.createElement("p");
+
+        nom.textContent = fichier.name;
+
+        nom.style.cssText =
+            "font-size:12px;overflow-wrap:anywhere;";
+
+        const retirer = document.createElement("button");
+
+        retirer.type = "button";
+        retirer.textContent = "❌ Retirer";
+        retirer.className = "danger";
+        retirer.style.width = "100%";
+
+        retirer.onclick = () => {
+            fichiersPublicationEntreprise.splice(index, 1);
+            afficherApercusPublicationEntreprise();
+        };
+
+        carte.append(media, nom, retirer);
+
+        zone.appendChild(carte);
+
+    });
+
+}
+// 💜 COMPAGNONS+ — SELECTION DES MEDIAS PROFESSIONNELS
+
+document.getElementById(
+    "mediaNouvellePublicationEntreprise"
+).addEventListener("change", function () {
+
+    const formatsAutorises = [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif",
+        "video/mp4",
+        "video/webm",
+        "video/quicktime"
+    ];
+
+    const tailleMaximale = 50 * 1024 * 1024;
+
+    const erreurs = [];
+
+    for (const fichier of Array.from(this.files)) {
+
+        if (!formatsAutorises.includes(fichier.type)) {
+
+            erreurs.push(
+                fichier.name + " : format non autorisé."
+            );
+
+            continue;
+        }
+
+        if (fichier.size > tailleMaximale) {
+
+            erreurs.push(
+                fichier.name + " : dépasse la limite de 50 Mo."
+            );
+
+            continue;
+        }
+
+        const existeDeja = fichiersPublicationEntreprise.some(
+            media =>
+                media.name === fichier.name &&
+                media.size === fichier.size &&
+                media.lastModified === fichier.lastModified
+        );
+
+        if (!existeDeja) {
+            fichiersPublicationEntreprise.push(fichier);
+        }
+
+    }
+
+    this.value = "";
+
+    afficherApercusPublicationEntreprise();
+
+    const message = document.getElementById(
+        "messagePublicationEntreprise"
+    );
+
+    message.textContent = erreurs.join("\n");
+    message.style.whiteSpace = "pre-line";
+    message.style.color = "#b53d55";
+
+});
+// 💜 COMPAGNONS+ — REINITIALISATION DU FORMULAIRE PROFESSIONNEL
+
+function reinitialiserPublicationEntreprise() {
+
+    document.getElementById(
+        "texteNouvellePublicationEntreprise"
+    ).value = "";
+
+    document.getElementById(
+        "mediaNouvellePublicationEntreprise"
+    ).value = "";
+
+    document.getElementById(
+        "visibilitePublicationEntreprise"
+    ).value = "public";
+
+    document.getElementById(
+        "messagePublicationEntreprise"
+    ).textContent = "";
+
+    fichiersPublicationEntreprise = [];
+
+    afficherApercusPublicationEntreprise();
+
+}
+// 💜 COMPAGNONS+ — TELEVERSEMENT DES MEDIAS PROFESSIONNELS
+
+async function televerserMediaPublicationEntreprise(
+    fichier,
+    entrepriseId
+) {
+
+    const extensionsAutorisees = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "image/gif": "gif",
+        "video/mp4": "mp4",
+        "video/webm": "webm",
+        "video/quicktime": "mov"
+    };
+
+    const extension = extensionsAutorisees[fichier.type];
+
+    if (!extension) {
+        throw new Error("Format de fichier non autorisé.");
+    }
+
+    if (fichier.size > 50 * 1024 * 1024) {
+        throw new Error("Le fichier dépasse la limite de 50 Mo.");
+    }
+
+    const chemin =
+        entrepriseId + "/" +
+        crypto.randomUUID() + "." + extension;
+
+    const { error } = await supabaseClient.storage
+        .from("publications-entreprises-medias")
+        .upload(chemin, fichier, {
+            contentType: fichier.type,
+            upsert: false
+        });
+
+    if (error) {
+        throw error;
+    }
+
+    return {
+        type: fichier.type.startsWith("video/")
+            ? "video"
+            : "photo",
+        chemin: chemin
+    };
+
+}
+// 💜 COMPAGNONS+ — URL SECURISEES DES MEDIAS PROFESSIONNELS
+
+async function obtenirUrlMediaPublicationEntreprise(media) {
+
+    if (!media || !media.chemin) {
+        return null;
+    }
+
+    const { data, error } = await supabaseClient.storage
+        .from("publications-entreprises-medias")
+        .createSignedUrl(media.chemin, 300);
+
+    if (error) {
+
+        console.error(
+            "Erreur de lecture du media professionnel :",
+            error
+        );
+
+        return null;
+
+    }
+
+    return data.signedUrl;
+
+}
+// 💜 COMPAGNONS+ — ENREGISTREMENT DES PUBLICATIONS PROFESSIONNELLES
+
+document.getElementById(
+    "boutonPublierEntreprise"
+).addEventListener("click", async function () {
+
+    const entrepriseId = entrepriseActiveId;
+
+    const champTexte = document.getElementById(
+        "texteNouvellePublicationEntreprise"
+    );
+
+    const champMedia = document.getElementById(
+        "mediaNouvellePublicationEntreprise"
+    );
+
+    const champVisibilite = document.getElementById(
+        "visibilitePublicationEntreprise"
+    );
+
+    const message = document.getElementById(
+        "messagePublicationEntreprise"
+    );
+
+    const texte = champTexte.value.trim();
+    const visibilite = champVisibilite.value;
+    const fichiers = [...fichiersPublicationEntreprise];
+
+    if (!entrepriseId) {
+        alert("Aucune entreprise sélectionnée.");
+        return;
+    }
+
+    if (!texte && fichiers.length === 0) {
+        message.textContent =
+            "Ajoutez un texte, une photo ou une vidéo.";
+        message.style.color = "#b53d55";
+        return;
+    }
+if (publicationEntrepriseEnCours) {
+    return;
+}
+
+publicationEntrepriseEnCours = true;
+    const bouton = this;
+
+    const controles = document.querySelectorAll(
+        "#creationPublicationEntreprise button, " +
+        "#creationPublicationEntreprise input, " +
+        "#creationPublicationEntreprise textarea, " +
+        "#creationPublicationEntreprise select"
+    );
+
+    controles.forEach(element => {
+        element.disabled = true;
+    });
+
+    bouton.textContent = "⏳ Publication en cours...";
+
+    message.textContent = "";
+    message.style.color = "#7952a5";
+
+    const medias = [];
+
+    let enregistrementDemande = false;
+
+    try {
+
+        const { data: { user }, error: erreurUtilisateur } =
+            await supabaseClient.auth.getUser();
+
+        if (erreurUtilisateur || !user) {
+            throw new Error("Vous devez être connecté.");
+        }
+
+        for (let i = 0; i < fichiers.length; i++) {
+
+            message.textContent =
+                "Téléversement du fichier " +
+                (i + 1) + " sur " + fichiers.length + "...";
+
+            const media =
+                await televerserMediaPublicationEntreprise(
+                    fichiers[i],
+                    entrepriseId
+                );
+
+            medias.push(media);
+
+        }
+
+        message.textContent =
+            "Enregistrement de la publication...";
+
+        enregistrementDemande = true;
+
+        const { error } = await supabaseClient
+            .from("publications_entreprises")
+            .insert({
+                entreprise_id: entrepriseId,
+                auteur_id: user.id,
+                texte: texte || null,
+                medias: medias,
+                visibilite: visibilite
+            });
+
+        if (error) {
+            throw error;
+        }
+
+        if (entrepriseActiveId === entrepriseId) {
+
+            reinitialiserPublicationEntreprise();
+
+            message.textContent =
+                "✅ Publication professionnelle enregistrée !";
+
+            message.style.color = "#287a42";
+
+          await chargerPublicationsEntreprise(entrepriseId);
+
+        }
+
+    } catch (error) {
+
+        console.error(
+            "Erreur publication professionnelle :",
+            error
+        );
+
+        if (!enregistrementDemande && medias.length > 0) {
+
+            const { error: erreurNettoyage } =
+                await supabaseClient.storage
+                    .from("publications-entreprises-medias")
+                    .remove(medias.map(media => media.chemin));
+
+            if (erreurNettoyage) {
+                console.error(
+                    "Erreur de nettoyage des médias :",
+                    erreurNettoyage
+                );
+            }
+
+        }
+
+        if (entrepriseActiveId === entrepriseId) {
+
+            message.textContent =
+                "❌ Impossible de confirmer la publication : " +
+                error.message;
+
+            message.style.color = "#b53d55";
+
+        }
+
+    } finally {
+
+        controles.forEach(element => {
+            element.disabled = false;
+        });
+
+        bouton.textContent = "💜 Publier";
+        publicationEntrepriseEnCours = false;
+
+    }
+
+});
+// 💜 COMPAGNONS+ — FEED DES PUBLICATIONS PROFESSIONNELLES
+
+async function chargerPublicationsEntreprise(entrepriseId) {
+
+    const conteneur = document.getElementById(
+        "filPublicationsEntreprise"
+    );
+
+    if (entrepriseActiveId !== entrepriseId) {
+        return;
+    }
+
+    conteneur.textContent = "Chargement des publications...";
+
+    const { data: publications, error } = await supabaseClient
+        .from("publications_entreprises")
+        .select(
+            "id, entreprise_id, texte, medias, visibilite, " +
+            "est_epinglee, created_at, updated_at"
+        )
+        .eq("entreprise_id", entrepriseId)
+        .order("est_epinglee", { ascending: false })
+        .order("created_at", { ascending: false });
+
+    if (entrepriseActiveId !== entrepriseId) {
+        return;
+    }
+
+    conteneur.replaceChildren();
+
+    const titre = document.createElement("h3");
+
+    titre.textContent = "💜 Fil d'actualité professionnel";
+
+    conteneur.appendChild(titre);
+
+    if (error) {
+
+        console.error(
+            "Erreur chargement des publications professionnelles :",
+            error
+        );
+
+        const message = document.createElement("p");
+
+        message.textContent =
+            "Impossible de charger les publications.";
+
+        conteneur.appendChild(message);
+
+        return;
+
+    }
+
+    if (!publications || publications.length === 0) {
+
+        const message = document.createElement("p");
+
+        message.textContent =
+            "Votre entreprise n'a encore aucune publication.";
+
+        message.className = "small";
+
+        conteneur.appendChild(message);
+
+        return;
+
+    }
+
+    const fragment = document.createDocumentFragment();
+
+    for (const publication of publications) {
+
+        const carte = document.createElement("article");
+
+        carte.className = "entry";
+
+        const entete = document.createElement("div");
+
+        entete.style.cssText =
+            "display:flex;justify-content:space-between;" +
+            "align-items:center;gap:10px;flex-wrap:wrap;";
+
+        const date = document.createElement("span");
+
+        date.className = "small";
+
+        date.textContent = new Date(
+            publication.created_at
+        ).toLocaleString("fr-CA");
+
+        const visibilite = document.createElement("span");
+
+        visibilite.className = "small";
+
+        visibilite.textContent =
+            publication.visibilite === "prive"
+                ? "🔒 Privée"
+                : "🌍 Publique";
+
+        entete.append(date, visibilite);
+
+        carte.appendChild(entete);
+
+        if (publication.est_epinglee) {
+
+            const epingle = document.createElement("p");
+
+            epingle.textContent = "📌 Publication épinglée";
+
+            epingle.style.cssText =
+                "color:#7952a5;font-weight:bold;";
+
+            carte.appendChild(epingle);
+
+        }
+
+        if (publication.texte) {
+
+            const texte = document.createElement("p");
+
+            texte.textContent = publication.texte;
+
+            texte.style.cssText =
+                "white-space:pre-wrap;overflow-wrap:anywhere;";
+
+            carte.appendChild(texte);
+
+        }
+
+        const medias = Array.isArray(publication.medias)
+            ? publication.medias
+            : [];
+
+        for (const media of medias) {
+
+            const url =
+                await obtenirUrlMediaPublicationEntreprise(media);
+
+            if (entrepriseActiveId !== entrepriseId) {
+                return;
+            }
+
+            if (!url) {
+                continue;
+            }
+
+            const element = document.createElement(
+                media.type === "video" ? "video" : "img"
+            );
+
+            element.src = url;
+
+            element.style.cssText =
+                "display:block;width:100%;max-width:100%;" +
+                "height:auto;max-height:450px;object-fit:contain;" +
+                "border-radius:10px;margin-top:12px;" +
+                "background:#eee;";
+
+            if (media.type === "video") {
+
+                element.controls = true;
+                element.preload = "metadata";
+
+            } else {
+
+                element.alt = "Photo de la publication";
+                element.loading = "lazy";
+
+            }
+
+            carte.appendChild(element);
+
+        }
+
+        fragment.appendChild(carte);
+
+    }
+
+    if (entrepriseActiveId === entrepriseId) {
+
+        conteneur.appendChild(fragment);
+
+    }
+
+}
 async function ouvrirProfilEntreprise(entrepriseId) {
+    if (publicationEntrepriseEnCours) {
+
+        alert(
+            "Veuillez attendre la fin de la publication en cours."
+        );
+
+        return;
+
+    }
 
     const { data: { user }, error: erreurUtilisateur } =
         await supabaseClient.auth.getUser();
@@ -3934,11 +4611,11 @@ async function ouvrirProfilEntreprise(entrepriseId) {
         logo.removeAttribute("src");
         logo.style.display = "none";
     }
-
-    document.getElementById("creationPublicationEntreprise").replaceChildren();
+    reinitialiserPublicationEntreprise();
+  
     document.getElementById("filAnnoncesEntreprise").replaceChildren();
     document.getElementById("filPublicationsEntreprise").replaceChildren();
-
+  
     document.querySelectorAll("main > section").forEach(section => {
         section.classList.add("hidden");
     });
@@ -3947,11 +4624,21 @@ async function ouvrirProfilEntreprise(entrepriseId) {
         .classList.remove("hidden");
 
     window.scrollTo(0, 0);
+await chargerPublicationsEntreprise(entreprise.id);
 }
 // 💜 COMPAGNONS+ — RETOUR A LA LISTE DES PROFILS
 
 document.getElementById("retourListeProfilsEntreprise")
     .addEventListener("click", async () => {
+    if (publicationEntrepriseEnCours) {
+
+        alert(
+            "Veuillez attendre la fin de la publication en cours."
+        );
+
+        return;
+
+    }
 
         document.getElementById("pageProfilEntreprise")
             .classList.add("hidden");
