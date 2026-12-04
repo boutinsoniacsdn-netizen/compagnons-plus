@@ -3536,7 +3536,49 @@ async function chargerAnnoncesPersonnelles() {
             prix.textContent = "💲 " + annonce.prix + " $ CAD";
         }
 
-        carte.append(titre, categorie, description, prix);
+        // 💜 COMPAGNONS+ — MENU DES ANNONCES PERSONNELLES
+
+const enteteAnnonce = document.createElement("div");
+enteteAnnonce.style.cssText =
+    "display:flex;justify-content:space-between;align-items:center;gap:10px;";
+
+const menuAnnonce = document.createElement("details");
+menuAnnonce.style.cssText = "position:relative;";
+
+const boutonMenu = document.createElement("summary");
+boutonMenu.textContent = "⋯";
+boutonMenu.setAttribute("aria-label", "Options de l'annonce");
+boutonMenu.style.cssText =
+    "cursor:pointer;font-size:28px;list-style:none;padding:5px 12px;";
+
+const optionsAnnonce = document.createElement("div");
+optionsAnnonce.style.cssText =
+    "position:absolute;right:0;top:100%;min-width:240px;" +
+    "background:white;border:1px solid #ddd;border-radius:12px;" +
+    "padding:10px;z-index:100;box-shadow:0 4px 12px #0002;";
+
+const options = [
+    "✏️ Modifier l'annonce",
+    "📷 Gérer les photos et vidéos",
+    "📖 Ajouter une note d'évolution",
+    "🏷️ Modifier le statut",
+    "🗑️ Supprimer l'annonce"
+];
+
+options.forEach(libelle => {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.textContent = libelle;
+    bouton.style.cssText =
+        "display:block;width:100%;text-align:left;" +
+        "padding:10px;margin-bottom:5px;cursor:pointer;";
+    optionsAnnonce.appendChild(bouton);
+});
+
+menuAnnonce.append(boutonMenu, optionsAnnonce);
+enteteAnnonce.append(titre, menuAnnonce);
+
+carte.append(enteteAnnonce, categorie, description, prix);
 
 // 💜 COMPAGNONS+ — CARROUSEL DES ANNONCES
 
