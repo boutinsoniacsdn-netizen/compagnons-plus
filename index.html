@@ -2805,6 +2805,19 @@ nomAuteur.style.cssText =
 const typeAuteur = document.createElement("div");
 typeAuteur.textContent = estEntreprise ? "Entreprise" : "Particulier";
 typeAuteur.style.cssText = "font-size:12px;opacity:0.75;";
+if (a.created_at) {
+  const datePublicationAccueil = new Date(a.created_at);
+
+  if (!isNaN(datePublicationAccueil.getTime())) {
+    typeAuteur.textContent +=
+      " · Publié le " +
+      datePublicationAccueil.toLocaleDateString("fr-CA", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+  }
+}
 
 infosAuteur.append(nomAuteur, typeAuteur);
 enteteAuteur.append(avatarAuteur, infosAuteur);
