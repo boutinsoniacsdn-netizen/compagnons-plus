@@ -3647,7 +3647,68 @@ if (libelle === "📷 Gérer les photos et vidéos") {
                     afficherMediasActuels();
                 };
 
-                blocMedia.append(miniature, retirer);
+                // 💜 COMPAGNONS+ — REORGANISATION DES MEDIAS
+
+        const commandesMedia = document.createElement("div");
+
+               commandesMedia.style.cssText =
+                   "display:flex;justify-content:center;" +
+                   "align-items:center;gap:5px;flex-wrap:wrap;" +
+                   "margin-top:8px;";
+
+        const deplacerGauche = document.createElement("button");
+
+               deplacerGauche.type = "button";
+               deplacerGauche.textContent = "❮";
+               deplacerGauche.title = "Déplacer vers la gauche";
+               deplacerGauche.disabled = index === 0;
+
+               deplacerGauche.onclick = () => {
+
+        if (index === 0) return;
+
+                [mediasActuels[index - 1], mediasActuels[index]] =
+                  [mediasActuels[index], mediasActuels[index - 1]];
+
+               afficherMediasActuels();
+               };
+
+        const deplacerDroite = document.createElement("button");
+
+              deplacerDroite.type = "button";
+              deplacerDroite.textContent = "❯";
+              deplacerDroite.title = "Déplacer vers la droite";
+              deplacerDroite.disabled = index === mediasActuels.length - 1;
+
+              deplacerDroite.onclick = () => {
+
+        if (index >= mediasActuels.length - 1) return;
+
+                [mediasActuels[index + 1], mediasActuels[index]] =
+                  [mediasActuels[index], mediasActuels[index + 1]];
+
+              afficherMediasActuels();
+              };
+
+        const positionMedia = document.createElement("p");
+
+              positionMedia.textContent =
+                  "Média " + (index + 1) + " / " + mediasActuels.length;
+
+              positionMedia.style.cssText =
+                  "font-size:12px;color:#7952a0;margin:5px 0;";
+
+              commandesMedia.append(
+                  deplacerGauche,
+                  retirer,
+                  deplacerDroite
+              );
+
+              blocMedia.append(
+                  miniature,
+                  positionMedia,
+                  commandesMedia
+              );
                 galerieMedias.appendChild(blocMedia);
 
             });
