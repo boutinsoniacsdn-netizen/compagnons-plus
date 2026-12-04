@@ -2724,7 +2724,19 @@ async function chargerAnnonces() {
     liste.textContent = "❌ Impossible de charger les annonces.";
     return;
   }
+const { data: identites, error: erreurIdentites } =
+  await supabaseClient.rpc("identites_annonces");
 
+if (erreurIdentites) {
+  console.error("Erreur de chargement des identités :", erreurIdentites);
+}
+
+const identitesParAnnonce = new Map(
+  (identites || []).map(identite => [
+    String(identite.annonce_id),
+    identite
+  ])
+);
   liste.replaceChildren();
 
   const filtre = window.categorieAnnonceActive;
@@ -2743,6 +2755,49 @@ async function chargerAnnonces() {
     carte.className = "annonce entry";
     carte.dataset.categorie = a.categorie;
     carte.style.maxWidth = "450px";
+    const identiteAuteur = identitesParAnnonce.get(String(a.id));
+const estEntreprise = a.entreprise_id != null;
+
+const enteteAuteur = document.createElement("div");
+enteteAuteur.style.cssText =
+  "display:flex;align-items:center;gap:12px;margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid #e5d9ef;";
+
+const avatarAuteur = document.createElement("div");
+avatarAuteur.style.cssText =
+  "width:48px;height:48px;flex-shrink:0;border-radius:50%;overflow:hidden;background:#e9dcf5;display:flex;align-items:center;justify-content:center;font-size:24px;";
+
+avatarAuteur.textContent = estEntreprise ? "🏢" : "👤";
+
+if (identiteAuteur?.photo_auteur) {
+  const imageAuteur = document.createElement("img");
+  imageAuteur.src = identiteAuteur.photo_auteur;
+  imageAuteur.alt = "Photo de l'auteur";
+  imageAuteur.style.cssText =
+    "width:100%;height:100%;object-fit:cover;";
+
+  imageAuteur.onerror = () => {
+    avatarAuteur.textContent = estEntreprise ? "🏢" : "👤";
+  };
+
+  avatarAuteur.replaceChildren(imageAuteur);
+}
+
+const infosAuteur = document.createElement("div");
+
+const nomAuteur = document.createElement("div");
+nomAuteur.textContent = identiteAuteur?.nom_auteur ||
+  (estEntreprise ? "Entreprise" : "Membre Compagnons+");
+
+nomAuteur.style.cssText =
+  "font-size:15px;font-weight:bold;color:#7952a0;";
+
+const typeAuteur = document.createElement("div");
+typeAuteur.textContent = estEntreprise ? "Entreprise" : "Particulier";
+typeAuteur.style.cssText = "font-size:12px;opacity:0.75;";
+
+infosAuteur.append(nomAuteur, typeAuteur);
+enteteAuteur.append(avatarAuteur, infosAuteur);
+carte.appendChild(enteteAuteur);
     const photo = document.createElement("img");
     const premierMedia = Array.isArray(a.medias)
      ? a.medias.find(m => m.type === "photo")
