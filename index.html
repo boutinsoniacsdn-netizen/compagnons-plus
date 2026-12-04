@@ -2817,7 +2817,7 @@ carte.appendChild(enteteAuteur);
     if (premierMedia?.url) {
       photo.src = premierMedia.url;
       photo.alt = a.nom || "Photo de l'animal";
-      photo.style.cssText = "width:100%;height:300px;object-fit:contain;background:#f3edf8;border-radius:12px;display:block;margin-bottom:12px;";
+      photo.style.cssText = "width:100%;height:300px;max-width:100%;max-height:none;object-fit:contain;background:#f3edf8;border-radius:12px;display:block;margin-bottom:12px;";
       carte.appendChild(photo);
     }
     const titre = document.createElement("h4");
