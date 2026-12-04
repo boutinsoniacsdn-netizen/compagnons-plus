@@ -2738,7 +2738,14 @@ const identitesParAnnonce = new Map(
   ])
 );
   liste.replaceChildren();
-
+  
+liste.style.display = "grid";
+liste.style.gridTemplateColumns =
+  "repeat(auto-fit, minmax(min(100%, 360px), 1fr))";
+liste.style.gap = "16px";
+liste.style.width = "100%";
+liste.style.alignItems = "start";
+  
   const filtre = window.categorieAnnonceActive;
 
   const annonces = (data || []).filter(a =>
@@ -2754,7 +2761,11 @@ const identitesParAnnonce = new Map(
     const carte = document.createElement("div");
     carte.className = "annonce entry";
     carte.dataset.categorie = a.categorie;
-    carte.style.maxWidth = "450px";
+    carte.style.maxWidth = "none";
+    carte.style.width = "100%";
+    carte.style.minWidth = "0";
+    carte.style.boxSizing = "border-box";
+    carte.style.margin = "0";
     const identiteAuteur = identitesParAnnonce.get(String(a.id));
 const estEntreprise = a.entreprise_id != null;
 
@@ -2806,7 +2817,7 @@ carte.appendChild(enteteAuteur);
     if (premierMedia?.url) {
       photo.src = premierMedia.url;
       photo.alt = a.nom || "Photo de l'animal";
-      photo.style.cssText = "width:150px;height:150px;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px;";
+      photo.style.cssText = "width:100%;height:300px;object-fit:contain;background:#f3edf8;border-radius:12px;display:block;margin-bottom:12px;";
       carte.appendChild(photo);
     }
     const titre = document.createElement("h4");
