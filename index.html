@@ -3478,7 +3478,73 @@ async function obtenirUrlMediaPublication(media) {
 
     return data.signedUrl;
 }
+// 💜 COMPAGNONS+ — ANNONCES DU PROFIL PERSONNEL
+
+async function chargerAnnoncesPersonnelles() {
+
+    const conteneur = document.getElementById("filAnnoncesPersonnel");
+
+    conteneur.textContent = "🐾 Chargement des annonces...";
+
+    const { data: { user } } = await supabaseClient.auth.getUser();
+
+    if (!user) {
+        conteneur.textContent = "";
+        return;
+    }
+
+    const { data: annonces, error } = await supabaseClient
+        .from("annonces")
+        .select("*")
+        .eq("auteur_id", user.id)
+        .is("entreprise_id", null)
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        conteneur.textContent = "❌ " + error.message;
+        return;
+    }
+
+    conteneur.replaceChildren();
+
+    if (!annonces.length) {
+        conteneur.textContent = "🐾 Aucune annonce personnelle publiée.";
+        return;
+    }
+
+    for (const annonce of annonces) {
+
+        const carte = document.createElement("article");
+        carte.className = "card";
+
+        const titre = document.createElement("h3");
+        titre.textContent = "🐾 " + (annonce.nom || annonce.titre);
+
+        const categorie = document.createElement("p");
+        categorie.textContent = {
+            vente: "💰 Animal à vendre",
+            adoption: "🏡 Animal à adopter",
+            don: "🎁 Animal à donner"
+        }[annonce.categorie] || annonce.categorie;
+
+        const description = document.createElement("p");
+        description.textContent = annonce.description || "";
+
+        const prix = document.createElement("p");
+
+        if (annonce.prix !== null) {
+            prix.textContent = "💲 " + annonce.prix + " $ CAD";
+        }
+
+        carte.append(titre, categorie, description, prix);
+
+        conteneur.appendChild(carte);
+    }
+}
+
 async function chargerPublicationsPersonnelles() {
+
+    await chargerAnnoncesPersonnelles();
 
     const conteneur = document.getElementById(
         "publicationsProfilPersonnel"
