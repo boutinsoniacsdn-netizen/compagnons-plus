@@ -3644,7 +3644,78 @@ if (libelle === "✏️ Modifier l'annonce") {
         const enregistrer = document.createElement("button");
         enregistrer.type = "button";
         enregistrer.textContent = "💾 Enregistrer les modifications";
-        enregistrer.disabled = true;
+        // 💜 COMPAGNONS+ — ENREGISTREMENT DES MODIFICATIONS
+
+enregistrer.disabled = false;
+
+enregistrer.onclick = async () => {
+
+    if (!formulaire.reportValidity()) return;
+
+    const modifications = {};
+
+    for (const [nom, libelleChamp, type] of champs) {
+        const valeur = formulaire.elements[nom].value.trim();
+
+        modifications[nom] = type === "number"
+            ? (valeur === "" ? null : Number(valeur))
+            : valeur;
+    }
+
+    if (
+        !modifications.titre ||
+        !modifications.espece ||
+        !modifications.description
+    ) {
+        alert("Veuillez remplir le titre, l'espèce et la description.");
+        return;
+    }
+
+    enregistrer.disabled = true;
+    enregistrer.textContent = "Enregistrement en cours...";
+
+    try {
+        const { data: { user }, error: erreurAuth } =
+            await supabaseClient.auth.getUser();
+
+        if (erreurAuth || !user) {
+            throw new Error("Vous devez être connecté.");
+        }
+
+        const { data, error } = await supabaseClient
+            .from("annonces")
+            .update(modifications)
+            .eq("id", annonce.id)
+            .eq("auteur_id", user.id)
+            .is("entreprise_id", null)
+            .select("id")
+            .single();
+
+        if (error) throw error;
+
+        if (!data) {
+            throw new Error("Annonce introuvable.");
+        }
+
+    } catch (error) {
+        console.error(error);
+        alert("Impossible d'enregistrer : " + error.message);
+
+        enregistrer.disabled = false;
+        enregistrer.textContent = "💾 Enregistrer les modifications";
+        return;
+    }
+
+    fenetre.close();
+
+    try {
+        await chargerAnnoncesPersonnelles();
+        alert("💜 Annonce modifiée avec succès !");
+    } catch (error) {
+        console.error(error);
+        alert("Annonce enregistrée. Actualisez la page.");
+    }
+};
 
         const annuler = document.createElement("button");
         annuler.type = "button";
