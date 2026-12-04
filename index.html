@@ -3593,16 +3593,17 @@ if (libelle === "✏️ Modifier l'annonce") {
         formulaire.appendChild(titreFenetre);
 
         const champs = [
-            ["titre", "Titre de l'annonce", "text"],
-            ["nom", "Nom de l'animal", "text"],
-            ["espece", "Espèce", "text"],
-            ["age", "Âge", "text"],
-            ["description", "Description", "textarea"],
-            ["prix", "Prix ($ CAD)", "number"],
-            ["region", "Région", "text"],
-            ["conditions", "Conditions", "textarea"],
-            ["infos_supplementaires", "Informations supplémentaires", "textarea"]
-        ];
+    ["titre", "Titre de l'annonce", "text"],
+    ["nom", "Nom de l'animal", "text"],
+    ["categorie", "Catégorie de l'annonce", "select"],
+    ["espece", "Espèce", "text"],
+    ["age", "Âge", "text"],
+    ["description", "Description", "textarea"],
+    ["prix", "Prix ($ CAD)", "number"],
+    ["region", "Région", "text"],
+    ["conditions", "Conditions", "textarea"],
+    ["infos_supplementaires", "Informations supplémentaires", "textarea"]
+];
 
         champs.forEach(([nom, libelleChamp, type]) => {
             const etiquette = document.createElement("label");
@@ -3610,18 +3611,50 @@ if (libelle === "✏️ Modifier l'annonce") {
             etiquette.style.cssText =
                 "display:block;font-weight:bold;margin-top:12px;";
 
-            const champ = document.createElement(
-                type === "textarea" ? "textarea" : "input"
-            );
+            // 💜 COMPAGNONS+ — CHAMPS DE MODIFICATION
 
-            champ.name = nom;
-            champ.value = annonce[nom] ?? "";
+const champ = document.createElement(
+    type === "select" ? "select" :
+    type === "textarea" ? "textarea" : "input"
+);
 
-            if (type !== "textarea") {
-                champ.type = type;
-            } else {
-                champ.rows = 4;
-            }
+champ.name = nom;
+
+if (type === "select") {
+
+    const categories = [
+        ["vente", "💰 Animal à vendre"],
+        ["adoption", "🐾 Animal à adopter"],
+        ["don", "🎁 Animal à donner"]
+    ];
+
+    categories.forEach(([valeur, texte]) => {
+        const option = document.createElement("option");
+        option.value = valeur;
+        option.textContent = texte;
+        champ.appendChild(option);
+    });
+
+    if (!categories.some(([valeur]) => valeur === annonce[nom])) {
+        const option = document.createElement("option");
+        option.value = annonce[nom] ?? "";
+        option.textContent = annonce[nom] || "Choisir une catégorie";
+        champ.appendChild(option);
+    }
+
+    champ.required = true;
+
+} else if (type === "textarea") {
+
+    champ.rows = 4;
+
+} else {
+
+    champ.type = type;
+
+}
+
+champ.value = annonce[nom] ?? "";
 
             if (type === "number") {
                 champ.min = "0";
