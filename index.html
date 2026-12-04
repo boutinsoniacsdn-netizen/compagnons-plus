@@ -3538,6 +3538,94 @@ async function chargerAnnoncesPersonnelles() {
 
         carte.append(titre, categorie, description, prix);
 
+// 💜 COMPAGNONS+ — CARROUSEL DES ANNONCES
+
+const mediasAnnonce = Array.isArray(annonce.medias)
+    ? annonce.medias.filter(media => media && media.url)
+    : [];
+
+if (mediasAnnonce.length > 0) {
+
+    let indexMedia = 0;
+
+    const galerie = document.createElement("div");
+    galerie.style.cssText =
+        "position:relative;width:100%;margin-top:15px;";
+
+    const zoneMedia = document.createElement("div");
+
+    const navigation = document.createElement("div");
+    navigation.style.cssText =
+        "display:flex;justify-content:center;align-items:center;gap:20px;margin-top:10px;";
+
+    const precedent = document.createElement("button");
+    precedent.type = "button";
+    precedent.textContent = "❮";
+    precedent.setAttribute("aria-label", "Média précédent");
+
+    const suivant = document.createElement("button");
+    suivant.type = "button";
+    suivant.textContent = "❯";
+    suivant.setAttribute("aria-label", "Média suivant");
+
+    const compteur = document.createElement("span");
+
+    function afficherMediaAnnonce() {
+
+        zoneMedia.replaceChildren();
+
+        const media = mediasAnnonce[indexMedia];
+
+        const element = document.createElement(
+            media.type === "video" ? "video" : "img"
+        );
+
+        element.src = media.url;
+
+        if (media.type === "video") {
+            element.controls = true;
+        } else {
+            element.alt = annonce.nom || annonce.titre;
+        }
+
+        element.style.cssText =
+            "display:block;width:100%;max-height:550px;" +
+            "object-fit:contain;border-radius:12px;" +
+            "background:#f8f4fc;";
+
+        zoneMedia.appendChild(element);
+
+        compteur.textContent =
+            (indexMedia + 1) + " / " + mediasAnnonce.length;
+    }
+
+    precedent.onclick = () => {
+        indexMedia =
+            (indexMedia - 1 + mediasAnnonce.length)
+            % mediasAnnonce.length;
+
+        afficherMediaAnnonce();
+    };
+
+    suivant.onclick = () => {
+        indexMedia =
+            (indexMedia + 1) % mediasAnnonce.length;
+
+        afficherMediaAnnonce();
+    };
+
+    galerie.appendChild(zoneMedia);
+
+    if (mediasAnnonce.length > 1) {
+        navigation.append(precedent, compteur, suivant);
+        galerie.appendChild(navigation);
+    }
+
+    afficherMediaAnnonce();
+
+    carte.appendChild(galerie);
+}
+
         conteneur.appendChild(carte);
     }
 }
