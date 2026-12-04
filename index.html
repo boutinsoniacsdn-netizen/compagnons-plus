@@ -596,8 +596,8 @@ a {
       🔐 Confidentialité et sécurité — bientôt disponible
     </button>
 
-    <button type="button" disabled>
-      🎨 Personnalisation du profil entreprise — bientôt disponible
+    <button type="button" id="boutonPersonnalisationEntreprise">
+      🎨 Personnalisation du profil entreprise
     </button>
 
     <button type="button" disabled>
@@ -1974,6 +1974,429 @@ document.getElementById('retourAccueilPersonnel').addEventListener('click', () =
 document.getElementById('boutonParametresEntreprise').addEventListener('click', () => {
   show('pageParametresEntreprise');
 });
+async function ouvrirPersonnalisationEntreprise(entrepriseId) {
+
+    const { data: { user }, error: erreurUtilisateur } =
+        await supabaseClient.auth.getUser();
+
+    if (erreurUtilisateur || !user) {
+        alert("Vous devez être connecté.");
+        return;
+    }
+
+    const { data: entreprise, error } = await supabaseClient
+        .from("entreprises")
+        .select("id, nom, type, description, logo_url, photo_couverture")
+        .eq("id", entrepriseId)
+        .eq("proprietaire_id", user.id)
+        .single();
+
+    if (error || !entreprise) {
+        console.error("Erreur entreprise :", error);
+        alert("Impossible de personnaliser cette entreprise.");
+        return;
+    }
+
+    const fenetre = document.createElement("dialog");
+
+    fenetre.id = "fenetrePersonnalisationEntreprise";
+
+    fenetre.style.cssText =
+        "width:95%;max-width:900px;max-height:90vh;" +
+        "border:none;border-radius:18px;padding:20px;" +
+        "overflow-y:auto;box-sizing:border-box;" +
+        "box-shadow:0 10px 40px rgba(0,0,0,0.25);";
+
+    const titre = document.createElement("h2");
+
+    titre.textContent = "🎨 Personnalisation — " + entreprise.nom;
+    titre.style.color = "#7952a0";
+
+    const fermer = document.createElement("button");
+
+    fermer.type = "button";
+    fermer.textContent = "✕ Fermer";
+
+    fermer.style.cssText =
+        "display:block;margin-left:auto;" +
+        "background:#7952a0;color:white;border:none;" +
+        "padding:10px 18px;border-radius:10px;cursor:pointer;";
+
+    fermer.onclick = () => fenetre.close();
+
+    fenetre.addEventListener("close", () => {
+        fenetre.remove();
+    });
+
+    fenetre.append(fermer, titre);
+    // 💜 COMPAGNONS+ — PHOTO DE COUVERTURE ENTREPRISE
+
+    const titreCouverture = document.createElement("h3");
+    titreCouverture.textContent = "🖼️ Photo de couverture";
+    titreCouverture.style.color = "#7952a0";
+
+    const apercuCouverture = document.createElement("img");
+
+    apercuCouverture.alt = "Aperçu de la couverture";
+
+    apercuCouverture.style.cssText =
+        "display:block;width:100%;height:250px;" +
+        "object-fit:cover;border-radius:15px;" +
+        "background:#eee3fa;margin-bottom:10px;";
+
+    if (entreprise.photo_couverture) {
+        apercuCouverture.src = entreprise.photo_couverture;
+    } else {
+        apercuCouverture.style.display = "none";
+    }
+
+    const fichierCouverture = document.createElement("input");
+
+    fichierCouverture.type = "file";
+    fichierCouverture.accept = "image/jpeg,image/png,image/webp";
+
+    let urlApercuCouverture = null;
+
+    fichierCouverture.addEventListener("change", () => {
+
+        const fichier = fichierCouverture.files[0];
+
+        if (!fichier) return;
+
+        if (
+            !["image/jpeg", "image/png", "image/webp"]
+                .includes(fichier.type) ||
+            fichier.size > 10485760
+        ) {
+            alert("Choisissez une image JPEG, PNG ou WEBP de 10 Mo maximum.");
+            fichierCouverture.value = "";
+            return;
+        }
+
+        if (urlApercuCouverture) {
+            URL.revokeObjectURL(urlApercuCouverture);
+        }
+
+        urlApercuCouverture = URL.createObjectURL(fichier);
+
+        apercuCouverture.src = urlApercuCouverture;
+        apercuCouverture.style.display = "block";
+    });
+
+    fenetre.addEventListener("close", () => {
+
+        if (urlApercuCouverture) {
+            URL.revokeObjectURL(urlApercuCouverture);
+        }
+    });
+
+    fenetre.append(
+        titreCouverture,
+        apercuCouverture,
+        fichierCouverture
+    );
+    // 💜 COMPAGNONS+ — LOGO DE L'ENTREPRISE
+
+    const titreLogo = document.createElement("h3");
+    titreLogo.textContent = "🏢 Logo de l'entreprise";
+    titreLogo.style.color = "#7952a0";
+
+    const apercuLogo = document.createElement("img");
+
+    apercuLogo.alt = "Aperçu du logo";
+
+    apercuLogo.style.cssText =
+        "display:block;width:150px;height:150px;" +
+        "object-fit:contain;border-radius:50%;" +
+        "border:4px solid #7952a0;" +
+        "background:#eee3fa;margin-bottom:10px;";
+
+    if (entreprise.logo_url) {
+        apercuLogo.src = entreprise.logo_url;
+    } else {
+        apercuLogo.style.display = "none";
+    }
+
+    const fichierLogo = document.createElement("input");
+
+    fichierLogo.type = "file";
+    fichierLogo.accept = "image/jpeg,image/png,image/webp";
+
+    let urlApercuLogo = null;
+
+    fichierLogo.addEventListener("change", () => {
+
+        const fichier = fichierLogo.files[0];
+
+        if (!fichier) return;
+
+        if (
+            !["image/jpeg", "image/png", "image/webp"]
+                .includes(fichier.type) ||
+            fichier.size > 10485760
+        ) {
+            alert("Choisissez une image JPEG, PNG ou WEBP de 10 Mo maximum.");
+
+            fichierLogo.value = "";
+
+            if (urlApercuLogo) {
+                URL.revokeObjectURL(urlApercuLogo);
+                urlApercuLogo = null;
+            }
+
+            if (entreprise.logo_url) {
+                apercuLogo.src = entreprise.logo_url;
+            } else {
+                apercuLogo.removeAttribute("src");
+                apercuLogo.style.display = "none";
+            }
+
+            return;
+        }
+
+        if (urlApercuLogo) {
+            URL.revokeObjectURL(urlApercuLogo);
+        }
+
+        urlApercuLogo = URL.createObjectURL(fichier);
+
+        apercuLogo.src = urlApercuLogo;
+        apercuLogo.style.display = "block";
+    });
+
+    fenetre.addEventListener("close", () => {
+
+        if (urlApercuLogo) {
+            URL.revokeObjectURL(urlApercuLogo);
+        }
+    });
+
+        fenetre.append(
+        titreLogo,
+        apercuLogo,
+        fichierLogo
+    );
+
+    // 💜 COMPAGNONS+ — DESCRIPTION PUBLIQUE DE L'ENTREPRISE
+
+    const titreDescription = document.createElement("h3");
+
+    titreDescription.textContent = "📝 Description de l'entreprise";
+    titreDescription.style.color = "#7952a0";
+
+    const descriptionEntreprise = document.createElement("textarea");
+
+    descriptionEntreprise.value = entreprise.description || "";
+
+    descriptionEntreprise.placeholder =
+        "Présentez votre entreprise, votre mission et vos services...";
+
+    descriptionEntreprise.style.cssText =
+        "display:block;width:100%;min-height:180px;" +
+        "padding:12px;border:1px solid #ccc;" +
+        "border-radius:12px;resize:vertical;" +
+        "box-sizing:border-box;font-size:15px;";
+
+    const informationDescription = document.createElement("p");
+
+    informationDescription.textContent =
+        "Cette description sera visible sur votre profil public.";
+
+    informationDescription.style.cssText =
+        "font-size:13px;color:#777;margin-bottom:15px;";
+
+    fenetre.append(
+        titreDescription,
+        descriptionEntreprise,
+        informationDescription
+    );
+    // 💜 COMPAGNONS+ — ENREGISTREMENT DU PROFIL ENTREPRISE
+
+    const enregistrerPersonnalisation = document.createElement("button");
+
+    enregistrerPersonnalisation.type = "button";
+
+    enregistrerPersonnalisation.textContent =
+        "💾 Enregistrer les modifications";
+
+    enregistrerPersonnalisation.style.cssText =
+        "display:block;width:100%;padding:14px;" +
+        "background:#7952a0;color:white;" +
+        "border:none;border-radius:12px;" +
+        "font-size:16px;font-weight:bold;" +
+        "cursor:pointer;margin-top:20px;";
+
+    fenetre.appendChild(enregistrerPersonnalisation);
+    // 💜 COMPAGNONS+ — TELEVERSEMENT DES IMAGES PROFESSIONNELLES
+
+    async function televerserImageEntreprise(fichier, typeImage) {
+
+        if (!fichier) return null;
+
+        const extensions = {
+            "image/jpeg": "jpg",
+            "image/png": "png",
+            "image/webp": "webp"
+        };
+
+        const extension = extensions[fichier.type];
+
+        if (!extension || fichier.size > 10485760) {
+            throw new Error("Format ou taille de fichier non autorisé.");
+        }
+
+        const chemin =
+            entreprise.id + "/" +
+            typeImage + "-" +
+            crypto.randomUUID() + "." +
+            extension;
+
+        const { error: erreurTeleversement } = await supabaseClient
+            .storage
+            .from("entreprises-medias")
+            .upload(chemin, fichier, {
+                contentType: fichier.type,
+                upsert: false
+            });
+
+        if (erreurTeleversement) {
+            throw erreurTeleversement;
+        }
+
+        const { data } = supabaseClient
+            .storage
+            .from("entreprises-medias")
+            .getPublicUrl(chemin);
+
+                return {
+            chemin: chemin,
+            url: data.publicUrl
+        };
+    }
+
+    // 💜 COMPAGNONS+ — SAUVEGARDE DU PROFIL PROFESSIONNEL
+
+    enregistrerPersonnalisation.onclick = async () => {
+
+        enregistrerPersonnalisation.disabled = true;
+        enregistrerPersonnalisation.textContent = "⏳ Enregistrement en cours...";
+
+        fermer.disabled = true;
+        fichierLogo.disabled = true;
+        fichierCouverture.disabled = true;
+        descriptionEntreprise.disabled = true;
+
+        const bloquerFermeture = evenement => evenement.preventDefault();
+
+        fenetre.addEventListener("cancel", bloquerFermeture);
+
+        const nouveauxChemins = [];
+        let sauvegardeConfirmee = false;
+        let sauvegardeDemandee = false;
+
+        try {
+
+            const modifications = {
+                description: descriptionEntreprise.value.trim()
+            };
+
+            if (fichierLogo.files[0]) {
+
+                const nouveauLogo = await televerserImageEntreprise(
+                    fichierLogo.files[0],
+                    "logo"
+                );
+
+                nouveauxChemins.push(nouveauLogo.chemin);
+                modifications.logo_url = nouveauLogo.url;
+            }
+
+            if (fichierCouverture.files[0]) {
+
+                const nouvelleCouverture = await televerserImageEntreprise(
+                    fichierCouverture.files[0],
+                    "couverture"
+                );
+
+                nouveauxChemins.push(nouvelleCouverture.chemin);
+                modifications.photo_couverture = nouvelleCouverture.url;
+            }
+
+            sauvegardeDemandee = true;
+
+            const { data, error } = await supabaseClient
+                .from("entreprises")
+                .update(modifications)
+                .eq("id", entreprise.id)
+                .eq("proprietaire_id", user.id)
+                .select("id")
+                .single();
+
+            if (error || !data) {
+                throw error || new Error("Entreprise introuvable.");
+            }
+
+            sauvegardeConfirmee = true;
+
+            alert("💜 Votre profil professionnel a été enregistré !");
+
+            fenetre.close();
+
+        } catch (erreur) {
+
+            console.error("Erreur personnalisation entreprise :", erreur);
+
+            if (!sauvegardeDemandee && nouveauxChemins.length > 0) {
+
+                const { error: erreurNettoyage } = await supabaseClient
+                    .storage
+                    .from("entreprises-medias")
+                    .remove(nouveauxChemins);
+
+                if (erreurNettoyage) {
+                    console.error("Erreur nettoyage :", erreurNettoyage);
+                }
+            }
+
+            alert(
+                "Impossible de confirmer l'enregistrement : " +
+                (erreur.message || "Erreur inconnue")
+            );
+
+        } finally {
+
+            fenetre.removeEventListener("cancel", bloquerFermeture);
+
+            if (!sauvegardeConfirmee) {
+
+                enregistrerPersonnalisation.disabled = false;
+                enregistrerPersonnalisation.textContent =
+                    "💾 Enregistrer les modifications";
+
+                fermer.disabled = false;
+                fichierLogo.disabled = false;
+                fichierCouverture.disabled = false;
+                descriptionEntreprise.disabled = false;
+            }
+        }
+    };
+
+    document.body.appendChild(fenetre);
+
+    fenetre.showModal();
+}
+// 💜 COMPAGNONS+ — PERSONNALISATION DU PROFIL ENTREPRISE
+
+document.getElementById('boutonPersonnalisationEntreprise')
+  .addEventListener('click', async () => {
+
+    if (!entrepriseActiveId) {
+      alert("Aucune entreprise sélectionnée.");
+      return;
+    }
+
+    await ouvrirPersonnalisationEntreprise(entrepriseActiveId);
+  });
 
 // Retour au tableau de bord de l'entreprise
 document.getElementById('retourEntrepriseParametres').addEventListener('click', () => {
