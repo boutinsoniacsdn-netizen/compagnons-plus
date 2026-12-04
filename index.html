@@ -3573,7 +3573,281 @@ options.forEach(libelle => {
         "display:block;width:100%;text-align:left;" +
         "padding:10px;margin-bottom:5px;cursor:pointer;";
     // 💜 COMPAGNONS+ — MODIFICATION D'UNE ANNONCE
+// 💜 COMPAGNONS+ — GESTION DES MEDIAS DES ANNONCES
 
+if (libelle === "📷 Gérer les photos et vidéos") {
+
+    bouton.onclick = () => {
+
+        menuAnnonce.open = false;
+
+        const fenetreMedias = document.createElement("dialog");
+
+        fenetreMedias.style.cssText =
+            "width:90%;max-width:650px;border:none;" +
+            "border-radius:16px;padding:25px;" +
+            "max-height:85vh;overflow:auto;" +
+            "box-shadow:0 8px 30px #0003;";
+
+        const titreMedias = document.createElement("h2");
+        titreMedias.textContent = "📷 Gérer les photos et vidéos";
+
+        const nomAnimal = document.createElement("p");
+        nomAnimal.textContent = annonce.nom || annonce.titre;
+
+        const mediasActuels = Array.isArray(annonce.medias)
+            ? [...annonce.medias]
+            : [];
+
+        const galerieMedias = document.createElement("div");
+
+        galerieMedias.style.cssText =
+            "display:grid;grid-template-columns:" +
+            "repeat(auto-fit,minmax(140px,1fr));" +
+            "gap:15px;margin:20px 0;";
+
+        function afficherMediasActuels() {
+
+            galerieMedias.replaceChildren();
+
+            if (mediasActuels.length === 0) {
+                galerieMedias.textContent =
+                    "Aucune photo ou vidéo actuellement.";
+                return;
+            }
+
+            mediasActuels.forEach((media, index) => {
+
+                const blocMedia = document.createElement("div");
+
+                blocMedia.style.cssText =
+                    "border:1px solid #ddd;border-radius:12px;" +
+                    "padding:8px;text-align:center;";
+
+                const miniature = document.createElement(
+                    media.type === "video" ? "video" : "img"
+                );
+
+                miniature.src = media.url;
+
+                if (media.type === "video") {
+                    miniature.controls = true;
+                }
+
+                miniature.style.cssText =
+                    "width:100%;height:140px;" +
+                    "object-fit:contain;border-radius:8px;";
+
+                const retirer = document.createElement("button");
+                retirer.type = "button";
+                retirer.textContent = "🗑️ Retirer";
+
+                retirer.onclick = () => {
+                    mediasActuels.splice(index, 1);
+                    afficherMediasActuels();
+                };
+
+                blocMedia.append(miniature, retirer);
+                galerieMedias.appendChild(blocMedia);
+
+            });
+        }
+
+        const titreAjout = document.createElement("h3");
+        titreAjout.textContent = "➕ Ajouter des photos ou vidéos";
+
+        const nouveauxFichiers = document.createElement("input");
+
+        nouveauxFichiers.type = "file";
+        nouveauxFichiers.accept = "image/*,video/*";
+        nouveauxFichiers.multiple = true;
+
+        nouveauxFichiers.style.cssText =
+            "width:100%;margin:10px 0;";
+
+        const actionsMedias = document.createElement("div");
+
+        actionsMedias.style.cssText =
+            "display:flex;gap:10px;margin-top:20px;";
+
+        const enregistrerMedias = document.createElement("button");
+
+        enregistrerMedias.type = "button";
+        enregistrerMedias.textContent = "💾 Enregistrer les modifications";
+        // 💜 COMPAGNONS+ — SAUVEGARDE DES MEDIAS
+
+enregistrerMedias.disabled = false;
+
+enregistrerMedias.onclick = async () => {
+
+    const fichiers = Array.from(nouveauxFichiers.files);
+    const mediasFinaux = [...mediasActuels];
+    const cheminsAjoutes = [];
+
+    for (const fichier of fichiers) {
+
+        if (
+            !fichier.type.startsWith("image/") &&
+            !fichier.type.startsWith("video/")
+        ) {
+            alert("Seules les photos et vidéos sont autorisées.");
+            return;
+        }
+
+        if (fichier.size > 50 * 1024 * 1024) {
+            alert("Le fichier " + fichier.name + " dépasse 50 Mo.");
+            return;
+        }
+    }
+
+    enregistrerMedias.disabled = true;
+    annulerMedias.disabled = true;
+    nouveauxFichiers.disabled = true;
+
+    galerieMedias.querySelectorAll("button").forEach(bouton => {
+        bouton.disabled = true;
+    });
+
+    enregistrerMedias.textContent = "Enregistrement en cours...";
+
+    const bloquerFermeture = event => event.preventDefault();
+
+    fenetreMedias.addEventListener("cancel", bloquerFermeture);
+
+    try {
+
+        const { data: { user }, error: erreurAuth } =
+            await supabaseClient.auth.getUser();
+
+        if (erreurAuth || !user) {
+            throw new Error("Vous devez être connecté.");
+        }
+
+        if (annonce.auteur_id !== user.id || annonce.entreprise_id !== null) {
+            throw new Error("Vous ne pouvez pas modifier cette annonce.");
+        }
+
+        for (const fichier of fichiers) {
+
+            const nomSecurise = fichier.name.replace(
+                /[^a-zA-Z0-9._-]/g, "_"
+            );
+
+            const chemin =
+                user.id + "/" +
+                annonce.id + "/" +
+                crypto.randomUUID() + "-" +
+                nomSecurise;
+
+            const { error: erreurUpload } = await supabaseClient
+                .storage
+                .from("annonces-medias")
+                .upload(chemin, fichier, {
+                    upsert: false
+                });
+
+            if (erreurUpload) throw erreurUpload;
+
+            cheminsAjoutes.push(chemin);
+
+            const { data } = supabaseClient
+                .storage
+                .from("annonces-medias")
+                .getPublicUrl(chemin);
+
+            mediasFinaux.push({
+                url: data.publicUrl,
+                chemin: chemin,
+                type: fichier.type.startsWith("video/")
+                    ? "video"
+                    : "photo"
+            });
+        }
+
+        const { error: erreurModification } = await supabaseClient
+            .from("annonces")
+            .update({
+                medias: mediasFinaux
+            })
+            .eq("id", annonce.id)
+            .eq("auteur_id", user.id)
+            .is("entreprise_id", null)
+            .select("id")
+            .single();
+
+        if (erreurModification) throw erreurModification;
+
+    } catch (error) {
+
+        console.error(error);
+
+        // Conserver les fichiers en cas de résultat incertain.
+        // Ils pourront être vérifiés avant tout nettoyage.
+
+        alert("Impossible d'enregistrer : " + error.message);
+
+        enregistrerMedias.disabled = false;
+        annulerMedias.disabled = false;
+        nouveauxFichiers.disabled = false;
+
+        enregistrerMedias.textContent =
+            "💾 Enregistrer les modifications";
+
+        fenetreMedias.removeEventListener(
+            "cancel", bloquerFermeture
+        );
+
+        afficherMediasActuels();
+
+        return;
+    }
+
+    fenetreMedias.close();
+
+    try {
+
+        await chargerAnnoncesPersonnelles();
+
+        alert("💜 Photos et vidéos enregistrées avec succès !");
+
+    } catch (error) {
+
+        console.error(error);
+        alert("Médias enregistrés. Actualisez la page.");
+
+    }
+};
+
+        const annulerMedias = document.createElement("button");
+
+        annulerMedias.type = "button";
+        annulerMedias.textContent = "Annuler";
+        annulerMedias.onclick = () => fenetreMedias.close();
+
+        actionsMedias.append(enregistrerMedias, annulerMedias);
+
+        fenetreMedias.append(
+            titreMedias,
+            nomAnimal,
+            galerieMedias,
+            titreAjout,
+            nouveauxFichiers,
+            actionsMedias
+        );
+
+        afficherMediasActuels();
+
+        document.body.appendChild(fenetreMedias);
+
+        fenetreMedias.addEventListener(
+            "close",
+            () => fenetreMedias.remove()
+        );
+
+        fenetreMedias.showModal();
+
+    };
+}
 if (libelle === "✏️ Modifier l'annonce") {
     bouton.onclick = () => {
         menuAnnonce.open = false;
