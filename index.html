@@ -3572,7 +3572,99 @@ options.forEach(libelle => {
     bouton.style.cssText =
         "display:block;width:100%;text-align:left;" +
         "padding:10px;margin-bottom:5px;cursor:pointer;";
-    optionsAnnonce.appendChild(bouton);
+    // 💜 COMPAGNONS+ — MODIFICATION D'UNE ANNONCE
+
+if (libelle === "✏️ Modifier l'annonce") {
+    bouton.onclick = () => {
+        menuAnnonce.open = false;
+
+        const fenetre = document.createElement("dialog");
+
+        fenetre.style.cssText =
+            "width:90%;max-width:600px;border:none;" +
+            "border-radius:16px;padding:25px;" +
+            "max-height:85vh;overflow:auto;" +
+            "box-shadow:0 8px 30px #0003;";
+
+        const formulaire = document.createElement("form");
+
+        const titreFenetre = document.createElement("h2");
+        titreFenetre.textContent = "🐾 Modifier mon annonce";
+        formulaire.appendChild(titreFenetre);
+
+        const champs = [
+            ["titre", "Titre de l'annonce", "text"],
+            ["nom", "Nom de l'animal", "text"],
+            ["espece", "Espèce", "text"],
+            ["age", "Âge", "text"],
+            ["description", "Description", "textarea"],
+            ["prix", "Prix ($ CAD)", "number"],
+            ["region", "Région", "text"],
+            ["conditions", "Conditions", "textarea"],
+            ["infos_supplementaires", "Informations supplémentaires", "textarea"]
+        ];
+
+        champs.forEach(([nom, libelleChamp, type]) => {
+            const etiquette = document.createElement("label");
+            etiquette.textContent = libelleChamp;
+            etiquette.style.cssText =
+                "display:block;font-weight:bold;margin-top:12px;";
+
+            const champ = document.createElement(
+                type === "textarea" ? "textarea" : "input"
+            );
+
+            champ.name = nom;
+            champ.value = annonce[nom] ?? "";
+
+            if (type !== "textarea") {
+                champ.type = type;
+            } else {
+                champ.rows = 4;
+            }
+
+            if (type === "number") {
+                champ.min = "0";
+                champ.step = "0.01";
+            }
+
+            champ.style.cssText =
+                "display:block;width:100%;padding:10px;" +
+                "margin-top:5px;box-sizing:border-box;" +
+                "border:1px solid #ccc;border-radius:8px;";
+
+            etiquette.appendChild(champ);
+            formulaire.appendChild(etiquette);
+        });
+
+        const actions = document.createElement("div");
+        actions.style.cssText =
+            "display:flex;gap:10px;margin-top:20px;";
+
+        const enregistrer = document.createElement("button");
+        enregistrer.type = "button";
+        enregistrer.textContent = "💾 Enregistrer les modifications";
+        enregistrer.disabled = true;
+
+        const annuler = document.createElement("button");
+        annuler.type = "button";
+        annuler.textContent = "Annuler";
+        annuler.onclick = () => fenetre.close();
+
+        formulaire.onsubmit = event => event.preventDefault();
+
+        actions.append(enregistrer, annuler);
+        formulaire.appendChild(actions);
+        fenetre.appendChild(formulaire);
+        document.body.appendChild(fenetre);
+
+        fenetre.addEventListener("close", () => fenetre.remove());
+
+        fenetre.showModal();
+    };
+}
+
+optionsAnnonce.appendChild(bouton);
 });
 
 menuAnnonce.append(boutonMenu, optionsAnnonce);
