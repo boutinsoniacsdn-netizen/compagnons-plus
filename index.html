@@ -3722,7 +3722,126 @@ if (libelle === "📷 Gérer les photos et vidéos") {
         nouveauxFichiers.type = "file";
         nouveauxFichiers.accept = "image/*,video/*";
         nouveauxFichiers.multiple = true;
+// 💜 COMPAGNONS+ — APERCU DES NOUVEAUX MEDIAS
 
+const apercuNouveauxMedias = document.createElement("div");
+
+apercuNouveauxMedias.style.cssText =
+    "display:grid;grid-template-columns:" +
+    "repeat(auto-fit,minmax(140px,1fr));" +
+    "gap:15px;margin:15px 0;";
+
+let urlsApercu = [];
+
+function nettoyerUrlsApercu() {
+
+    urlsApercu.forEach(url => URL.revokeObjectURL(url));
+
+    urlsApercu = [];
+}
+
+function afficherNouveauxMedias() {
+
+    apercuNouveauxMedias.replaceChildren();
+
+    nettoyerUrlsApercu();
+
+    const fichiers = Array.from(nouveauxFichiers.files);
+
+    fichiers.forEach((fichier, index) => {
+
+        const bloc = document.createElement("div");
+
+        bloc.style.cssText =
+            "border:2px dashed #7952a0;" +
+            "border-radius:12px;padding:10px;" +
+            "text-align:center;background:#f8f4fc;";
+
+        const etiquette = document.createElement("p");
+
+        etiquette.textContent = "✨ Nouveau média";
+
+        etiquette.style.cssText =
+            "color:#7952a0;font-size:12px;font-weight:bold;";
+
+        bloc.appendChild(etiquette);
+
+        if (
+            fichier.type.startsWith("image/") ||
+            fichier.type.startsWith("video/")
+        ) {
+
+            const url = URL.createObjectURL(fichier);
+
+            urlsApercu.push(url);
+
+            const miniature = document.createElement(
+                fichier.type.startsWith("video/")
+                    ? "video"
+                    : "img"
+            );
+
+            miniature.src = url;
+
+            if (fichier.type.startsWith("video/")) {
+                miniature.controls = true;
+            }
+
+            miniature.style.cssText =
+                "width:100%;height:140px;" +
+                "object-fit:contain;border-radius:8px;";
+
+            bloc.appendChild(miniature);
+        }
+
+        const nomFichier = document.createElement("p");
+
+        nomFichier.textContent = fichier.name;
+
+        nomFichier.style.cssText =
+            "font-size:11px;overflow-wrap:anywhere;";
+
+        const retirerFichier = document.createElement("button");
+
+        retirerFichier.type = "button";
+        retirerFichier.textContent = "🗑️ Retirer";
+
+        retirerFichier.onclick = () => {
+
+            if (nouveauxFichiers.disabled) return;
+
+            const transfert = new DataTransfer();
+
+            Array.from(nouveauxFichiers.files)
+                .forEach((element, position) => {
+
+                    if (position !== index) {
+                        transfert.items.add(element);
+                    }
+
+                });
+
+            nouveauxFichiers.files = transfert.files;
+
+            afficherNouveauxMedias();
+        };
+
+        bloc.append(nomFichier, retirerFichier);
+
+        apercuNouveauxMedias.appendChild(bloc);
+
+    });
+}
+
+nouveauxFichiers.addEventListener(
+    "change",
+    afficherNouveauxMedias
+);
+
+fenetreMedias.addEventListener(
+    "close",
+    nettoyerUrlsApercu
+);
         nouveauxFichiers.style.cssText =
             "width:100%;margin:10px 0;";
 
@@ -3768,7 +3887,11 @@ enregistrerMedias.onclick = async () => {
     galerieMedias.querySelectorAll("button").forEach(bouton => {
         bouton.disabled = true;
     });
+// 💜 COMPAGNONS+ — VERROUILLAGE DES NOUVEAUX MEDIAS
 
+apercuNouveauxMedias.querySelectorAll("button").forEach(bouton => {
+    bouton.disabled = true;
+});
     enregistrerMedias.textContent = "Enregistrement en cours...";
 
     const bloquerFermeture = event => event.preventDefault();
@@ -3850,7 +3973,11 @@ enregistrerMedias.onclick = async () => {
         enregistrerMedias.disabled = false;
         annulerMedias.disabled = false;
         nouveauxFichiers.disabled = false;
+// 💜 COMPAGNONS+ — REACTIVATION DES NOUVEAUX MEDIAS
 
+apercuNouveauxMedias.querySelectorAll("button").forEach(bouton => {
+    bouton.disabled = false;
+});
         enregistrerMedias.textContent =
             "💾 Enregistrer les modifications";
 
@@ -3888,13 +4015,14 @@ enregistrerMedias.onclick = async () => {
         actionsMedias.append(enregistrerMedias, annulerMedias);
 
         fenetreMedias.append(
-            titreMedias,
-            nomAnimal,
-            galerieMedias,
-            titreAjout,
-            nouveauxFichiers,
-            actionsMedias
-        );
+    titreMedias,
+    nomAnimal,
+    galerieMedias,
+    titreAjout,
+    nouveauxFichiers,
+    apercuNouveauxMedias,
+    actionsMedias
+);
 
         afficherMediasActuels();
 
