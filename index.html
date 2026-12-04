@@ -2809,17 +2809,96 @@ typeAuteur.style.cssText = "font-size:12px;opacity:0.75;";
 infosAuteur.append(nomAuteur, typeAuteur);
 enteteAuteur.append(avatarAuteur, infosAuteur);
 carte.appendChild(enteteAuteur);
-    const photo = document.createElement("img");
-    const premierMedia = Array.isArray(a.medias)
-     ? a.medias.find(m => m.type === "photo")
-     : null;
+    const mediasAccueil = Array.isArray(a.medias)
+  ? a.medias.filter(media => media && media.url)
+  : [];
 
-    if (premierMedia?.url) {
-      photo.src = premierMedia.url;
-      photo.alt = a.nom || "Photo de l'animal";
-      photo.style.cssText = "width:100%;height:300px;max-width:100%;max-height:none;object-fit:contain;background:#f3edf8;border-radius:12px;display:block;margin-bottom:12px;";
-      carte.appendChild(photo);
+if (mediasAccueil.length > 0) {
+  let indexMediaAccueil = 0;
+
+  const carrouselAccueil = document.createElement("div");
+  carrouselAccueil.style.cssText =
+    "position:relative;width:100%;margin-bottom:12px;";
+
+  const zoneMediaAccueil = document.createElement("div");
+  zoneMediaAccueil.style.cssText =
+    "width:100%;height:300px;background:#f3edf8;border-radius:12px;overflow:hidden;";
+
+  const compteurAccueil = document.createElement("span");
+  compteurAccueil.style.cssText =
+    "font-size:13px;font-weight:bold;color:#7952a0;";
+
+  function afficherMediaAccueil() {
+    const media = mediasAccueil[indexMediaAccueil];
+
+    const element = document.createElement(
+      media.type === "video" ? "video" : "img"
+    );
+
+    element.src = media.url;
+
+    element.style.cssText =
+      "width:100%;height:300px;max-width:100%;max-height:none;object-fit:contain;display:block;border-radius:12px;";
+
+    if (media.type === "video") {
+      element.controls = true;
+      element.preload = "metadata";
+      element.playsInline = true;
+    } else {
+      element.alt = a.nom || "Photo de l'animal";
+      element.loading = "lazy";
     }
+
+    zoneMediaAccueil.replaceChildren(element);
+
+    compteurAccueil.textContent =
+      (indexMediaAccueil + 1) + " / " + mediasAccueil.length;
+  }
+
+  carrouselAccueil.appendChild(zoneMediaAccueil);
+
+  if (mediasAccueil.length > 1) {
+    const navigationAccueil = document.createElement("div");
+    navigationAccueil.style.cssText =
+      "display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;";
+
+    const precedentAccueil = document.createElement("button");
+    precedentAccueil.type = "button";
+    precedentAccueil.textContent = "❮";
+    precedentAccueil.setAttribute("aria-label", "Média précédent");
+
+    const suivantAccueil = document.createElement("button");
+    suivantAccueil.type = "button";
+    suivantAccueil.textContent = "❯";
+    suivantAccueil.setAttribute("aria-label", "Média suivant");
+
+    precedentAccueil.onclick = () => {
+      indexMediaAccueil =
+        (indexMediaAccueil - 1 + mediasAccueil.length)
+        % mediasAccueil.length;
+
+      afficherMediaAccueil();
+    };
+
+    suivantAccueil.onclick = () => {
+      indexMediaAccueil =
+        (indexMediaAccueil + 1) % mediasAccueil.length;
+
+      afficherMediaAccueil();
+    };
+
+    navigationAccueil.append(
+      precedentAccueil,
+      compteurAccueil,
+      suivantAccueil
+    );
+
+    carrouselAccueil.appendChild(navigationAccueil);
+  }
+
+  afficherMediaAccueil();
+  carte.appendChild(carrouselAccueil);
+}
     const titre = document.createElement("h4");
     titre.textContent = "🐾 " + (a.titre || a.nom || "Animal");
 
