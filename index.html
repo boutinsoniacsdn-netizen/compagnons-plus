@@ -2857,7 +2857,7 @@ if (mediasAccueil.length > 0) {
 
   carrouselAccueil.appendChild(zoneMediaAccueil);
 
-  if (mediasAccueil.length > 1) {
+  if (mediasAccueil.length > 0) {
     const navigationAccueil = document.createElement("div");
     navigationAccueil.style.cssText =
       "display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;";
@@ -2871,6 +2871,14 @@ if (mediasAccueil.length > 0) {
     suivantAccueil.type = "button";
     suivantAccueil.textContent = "❯";
     suivantAccueil.setAttribute("aria-label", "Média suivant");
+    if (mediasAccueil.length === 1) {
+  precedentAccueil.style.visibility = "hidden";
+  suivantAccueil.style.visibility = "hidden";
+  compteurAccueil.style.visibility = "hidden";
+
+  precedentAccueil.disabled = true;
+  suivantAccueil.disabled = true;
+}
 
     precedentAccueil.onclick = () => {
       indexMediaAccueil =
