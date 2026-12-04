@@ -4062,7 +4062,7 @@ document.getElementById("boutonProfilPersonnel").addEventListener("click", async
     });
 
     document.getElementById("profilPersonnel").classList.remove("hidden");
-    document.getElementById("menuCompte").classList.add("hidden");
+    document.getElementById("menuMonEspace").hidden = true;
 
     await chargerProfilsEntreprises();
 });
