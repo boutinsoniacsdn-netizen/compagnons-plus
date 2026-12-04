@@ -2909,6 +2909,16 @@ if (mediasAccueil.length > 0) {
 }
     const titre = document.createElement("h4");
     titre.textContent = "🐾 " + (a.titre || a.nom || "Animal");
+    if (a.region && a.region.trim() !== "") {
+  const regionAccueil = document.createElement("span");
+
+  regionAccueil.textContent = " — 📍 " + a.region.trim();
+
+  regionAccueil.style.cssText =
+    "font-size:13px;font-weight:normal;color:#7952a0;";
+
+  titre.appendChild(regionAccueil);
+}
 
     const details = document.createElement("p");
     details.textContent =
