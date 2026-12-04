@@ -3019,10 +3019,30 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     const dernierePage = sessionStorage.getItem('dernierePageCompagnons');
 
     if (dernierePage === 'pageProfilPersonnel') {
+
     show('profilPersonnel');
     document.getElementById('ouvrirProfilPersonnel').click();
+
+} else if (dernierePage === 'pageProfilEntreprise') {
+
+    const dernierProfilEntreprise = sessionStorage.getItem(
+        'dernierProfilEntrepriseCompagnons'
+    );
+
+    document.getElementById('boutonProfilPersonnel').click();
+
+    if (dernierProfilEntreprise) {
+        ouvrirProfilEntreprise(dernierProfilEntreprise);
+    }
+
+} else if (dernierePage === 'profilPersonnel') {
+
+    document.getElementById('boutonProfilPersonnel').click();
+
 } else if (dernierePage && document.getElementById(dernierePage)) {
+
     show(dernierePage);
+
 }
 }
   }, 0);
@@ -4582,6 +4602,15 @@ async function ouvrirProfilEntreprise(entrepriseId) {
     }
 
     entrepriseActiveId = entreprise.id;
+    sessionStorage.setItem(
+      "dernierePageCompagnons",
+        pageProfilEntreprise"
+);
+
+    sessionStorage.setItem(
+      "dernierProfilEntrepriseCompagnons",
+        entreprise.id
+);
 
     document.getElementById("nomProfilEntreprise").textContent =
         entreprise.nom || "Mon entreprise";
