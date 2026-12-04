@@ -2808,6 +2808,40 @@ typeAuteur.style.cssText = "font-size:12px;opacity:0.75;";
 
 infosAuteur.append(nomAuteur, typeAuteur);
 enteteAuteur.append(avatarAuteur, infosAuteur);
+const categoriesAccueil = {
+  vente: {
+    texte: "À vendre",
+    fond: "#eee3fa",
+    couleur: "#7952a0"
+  },
+  adoption: {
+    texte: "À adopter",
+    fond: "#e0f4e5",
+    couleur: "#287a45"
+  },
+  don: {
+    texte: "À donner",
+    fond: "#e0efff",
+    couleur: "#2864a0"
+  }
+};
+
+const categorieAccueil =
+  categoriesAccueil[a.categorie];
+
+if (categorieAccueil) {
+  const badgeCategorie = document.createElement("span");
+
+  badgeCategorie.textContent = categorieAccueil.texte;
+
+  badgeCategorie.style.cssText =
+    "margin-left:auto;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:bold;white-space:nowrap;";
+
+  badgeCategorie.style.background = categorieAccueil.fond;
+  badgeCategorie.style.color = categorieAccueil.couleur;
+
+  enteteAuteur.appendChild(badgeCategorie);
+}
 carte.appendChild(enteteAuteur);
     const mediasAccueil = Array.isArray(a.medias)
   ? a.medias.filter(media => media && media.url)
