@@ -287,9 +287,34 @@ a {
   </button>
 </div>
 </div>
-<button data-page="accueil">
-    🏠 Accueil
-   </button>
+<!-- 💜 COMPAGNONS+ — MENU ACCUEIL -->
+
+<div style="position:relative; display:inline-block; text-align:left;">
+
+    <button type="button" id="boutonMenuAccueil">
+        🏠 Accueil ▾
+    </button>
+
+    <div id="menuAccueil" hidden
+         style="position:absolute; top:100%; left:0;
+                z-index:1000; min-width:250px;
+                padding:10px; margin-top:5px;
+                background:white; border-radius:10px;
+                box-shadow:0 5px 20px rgba(0,0,0,0.2);">
+
+        <button type="button" data-page="accueil"
+                style="width:100%; margin-bottom:5px;">
+            🐾 Annonces
+        </button>
+
+        <button type="button" id="boutonFilActualite"
+                style="width:100%;">
+            📰 Fil d'actualité
+        </button>
+
+    </div>
+
+</div>
 <button type="button" id="boutonAnimauxPersonnels">
   🏠 Mes animaux personnels
 </button>
@@ -1231,6 +1256,39 @@ a {
 <button type="button" id="boutonInscription">📝 Créer un compte</button>
   <p id="messageConnexion" role="status"></p>
 </section>
+<!-- 💜 COMPAGNONS+ — FIL D'ACTUALITÉ -->
+
+<section class="card hidden" id="filActualite">
+
+    <h2>📰 Fil d'actualité Compagnons+ 💜</h2>
+
+    <p>
+        Découvrez les dernières publications de notre
+        communauté et de nos entreprises.
+    </p>
+
+    <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px;">
+
+        <button type="button" id="filActualiteTous">
+            🐾 Toutes les publications
+        </button>
+
+        <button type="button" id="filActualiteParticuliers">
+            👤 Particuliers
+        </button>
+
+        <button type="button" id="filActualiteEntreprises">
+            🏢 Entreprises
+        </button>
+
+    </div>
+
+    <hr>
+
+    <div id="listeFilActualite"></div>
+
+</section>
+
 <section class="card hidden" id="accueil">
 
   <h2>🐾 Bienvenue sur Compagnons+ 💜</h2>
@@ -2229,6 +2287,33 @@ document.querySelectorAll("main > section").forEach(section => {
 // Navigation des sections existantes
 document.querySelectorAll('nav button[data-page]').forEach(b => {
   b.onclick = () => show(b.dataset.page);
+});
+// 💜 COMPAGNONS+ — NAVIGATION DU MENU ACCUEIL
+
+const boutonMenuAccueil = document.getElementById("boutonMenuAccueil");
+const menuAccueil = document.getElementById("menuAccueil");
+
+boutonMenuAccueil.addEventListener("click", () => {
+    menuAccueil.hidden = !menuAccueil.hidden;
+    document.getElementById("menuMonEspace").hidden = true;
+});
+
+document.getElementById("boutonFilActualite").addEventListener("click", () => {
+    menuAccueil.hidden = true;
+    show("filActualite");
+});
+
+menuAccueil.querySelectorAll("button[data-page]").forEach(bouton => {
+    bouton.addEventListener("click", () => {
+        menuAccueil.hidden = true;
+    });
+});
+
+document.addEventListener("click", (event) => {
+    if (!menuAccueil.contains(event.target) &&
+        !boutonMenuAccueil.contains(event.target)) {
+        menuAccueil.hidden = true;
+    }
 });
 // Ouvrir la page pour entrer un code d'entreprise
 document.getElementById('entrerCodeEntreprise').addEventListener('click', () => {
