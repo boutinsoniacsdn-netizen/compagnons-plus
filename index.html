@@ -2378,11 +2378,13 @@ texte.style.whiteSpace = "pre-wrap";
 
 carte.append(entete, texte);
 
-// 💜 COMPAGNONS+ — MEDIAS DU FIL D'ACTUALITE
+// 💜 COMPAGNONS+ — CARROUSEL DU FIL D'ACTUALITE
 
 const mediasActualite = Array.isArray(publication.medias)
     ? publication.medias
     : [];
+
+const mediasDisponibles = [];
 
 for (const media of mediasActualite) {
 
@@ -2392,25 +2394,125 @@ for (const media of mediasActualite) {
 
     if (!urlSecurisee) continue;
 
-    const elementMedia = document.createElement(
-        media.type === "video" ? "video" : "img"
-    );
+    mediasDisponibles.push({
+        type: media.type,
+        url: urlSecurisee
+    });
 
-    elementMedia.src = urlSecurisee;
+}
 
-    elementMedia.style.cssText =
-        "display:block;width:100%;max-width:100%;" +
-        "height:450px;max-height:65vh;object-fit:contain;" +
-        "background:#eee;border-radius:12px;margin-top:10px;";
+if (mediasDisponibles.length > 0) {
 
-    if (media.type === "video") {
-        elementMedia.controls = true;
-        elementMedia.preload = "metadata";
-    } else {
-        elementMedia.alt = "Photo de la publication";
+    let indexMedia = 0;
+
+    const carrousel = document.createElement("div");
+
+    carrousel.style.cssText =
+        "position:relative;width:100%;margin-top:10px;";
+
+    const zoneMedia = document.createElement("div");
+
+    zoneMedia.style.cssText =
+        "width:100%;height:450px;max-height:65vh;" +
+        "background:#eee;border-radius:12px;overflow:hidden;";
+
+    const navigation = document.createElement("div");
+
+    navigation.style.cssText =
+        "display:flex;align-items:center;justify-content:center;" +
+        "gap:15px;margin-top:10px;";
+
+    const precedent = document.createElement("button");
+    precedent.type = "button";
+    precedent.textContent = "❮";
+    precedent.title = "Média précédent";
+    precedent.setAttribute("aria-label", "Média précédent");
+
+    const suivant = document.createElement("button");
+    suivant.type = "button";
+    suivant.textContent = "❯";
+    suivant.title = "Média suivant";
+    suivant.setAttribute("aria-label", "Média suivant");
+
+    const compteur = document.createElement("span");
+
+    compteur.style.cssText =
+        "font-weight:bold;color:#7952a0;font-size:14px;";
+
+    function afficherMediaActualite() {
+
+        const ancienneVideo = zoneMedia.querySelector("video");
+
+        if (ancienneVideo) {
+            ancienneVideo.pause();
+        }
+
+        zoneMedia.replaceChildren();
+
+        const media = mediasDisponibles[indexMedia];
+
+        const elementMedia = document.createElement(
+            media.type === "video" ? "video" : "img"
+        );
+
+        elementMedia.src = media.url;
+
+        elementMedia.style.cssText =
+            "display:block;width:100%;height:100%;" +
+            "max-width:100%;max-height:100%;object-fit:contain;";
+
+        if (media.type === "video") {
+
+            elementMedia.controls = true;
+            elementMedia.preload = "metadata";
+            elementMedia.playsInline = true;
+
+        } else {
+
+            elementMedia.alt =
+                "Photo " + (indexMedia + 1) + " de la publication";
+
+        }
+
+        zoneMedia.appendChild(elementMedia);
+
+        compteur.textContent =
+            (indexMedia + 1) + " / " + mediasDisponibles.length;
+
     }
 
-    carte.appendChild(elementMedia);
+    precedent.onclick = () => {
+
+        indexMedia =
+            (indexMedia - 1 + mediasDisponibles.length)
+            % mediasDisponibles.length;
+
+        afficherMediaActualite();
+
+    };
+
+    suivant.onclick = () => {
+
+        indexMedia =
+            (indexMedia + 1) % mediasDisponibles.length;
+
+        afficherMediaActualite();
+
+    };
+
+    carrousel.appendChild(zoneMedia);
+
+    if (mediasDisponibles.length > 1) {
+
+        navigation.append(precedent, compteur, suivant);
+
+        carrousel.appendChild(navigation);
+
+    }
+
+    afficherMediaActualite();
+
+    carte.appendChild(carrousel);
 
 }
 
