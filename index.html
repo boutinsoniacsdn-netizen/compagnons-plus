@@ -4875,6 +4875,174 @@ publicationEntrepriseEnCours = true;
     }
 
 });
+// 💜 COMPAGNONS+ — MODIFICATION DES PUBLICATIONS PROFESSIONNELLES
+
+function ouvrirModificationPublicationEntreprise(publication) {
+
+    const fenetre = document.createElement("dialog");
+
+    fenetre.id = "fenetreModificationPublicationEntreprise";
+
+    fenetre.style.cssText = `
+        width:95%;
+        max-width:750px;
+        border:none;
+        border-radius:15px;
+        padding:25px;
+        box-shadow:0 5px 25px #0003;
+    `;
+
+    const titre = document.createElement("h2");
+
+    titre.textContent = "✏️ Modifier la publication professionnelle";
+
+    const champTexte = document.createElement("textarea");
+
+    champTexte.value = publication.texte || "";
+    champTexte.rows = 6;
+    champTexte.placeholder = "Modifier votre publication...";
+
+    champTexte.style.cssText = `
+        width:100%;
+        box-sizing:border-box;
+        margin:15px 0;
+        resize:vertical;
+    `;
+
+    const message = document.createElement("p");
+
+    message.setAttribute("role", "status");
+
+    const actions = document.createElement("div");
+
+    actions.style.cssText = `
+        display:flex;
+        gap:10px;
+        flex-wrap:wrap;
+        justify-content:flex-end;
+    `;
+
+    const enregistrer = document.createElement("button");
+
+    enregistrer.type = "button";
+    enregistrer.textContent = "💾 Enregistrer";
+
+    const annuler = document.createElement("button");
+
+    annuler.type = "button";
+    annuler.textContent = "❌ Annuler";
+    annuler.className = "muted";
+
+    let enregistrementEnCours = false;
+
+    annuler.onclick = () => {
+
+        fenetre.close();
+
+    };
+
+    fenetre.addEventListener("close", () => {
+
+        fenetre.remove();
+
+    });
+
+    fenetre.addEventListener("cancel", (event) => {
+
+        if (enregistrementEnCours) {
+            event.preventDefault();
+        }
+
+    });
+
+    enregistrer.onclick = async () => {
+
+        const nouveauTexte = champTexte.value.trim();
+
+        const mediasExistants = Array.isArray(publication.medias)
+            ? publication.medias
+            : [];
+
+        if (!nouveauTexte && mediasExistants.length === 0) {
+
+            message.textContent =
+                "La publication doit contenir du texte ou un média.";
+
+            message.style.color = "#b53d55";
+
+            return;
+
+        }
+
+        enregistrementEnCours = true;
+
+        enregistrer.disabled = true;
+        annuler.disabled = true;
+        champTexte.disabled = true;
+
+        message.textContent = "Enregistrement en cours...";
+        message.style.color = "#7952a5";
+
+        try {
+
+            const { error } = await supabaseClient
+                .from("publications_entreprises")
+                .update({
+                    texte: nouveauTexte
+                })
+                .eq("id", publication.id)
+                .eq("entreprise_id", publication.entreprise_id)
+                .select("id")
+                .single();
+
+            if (error) throw error;
+
+        } catch (error) {
+
+            console.error(
+                "Erreur modification publication professionnelle :",
+                error
+            );
+
+            message.textContent =
+                "Impossible d'enregistrer les modifications.";
+
+            message.style.color = "#b53d55";
+
+            enregistrementEnCours = false;
+
+            enregistrer.disabled = false;
+            annuler.disabled = false;
+            champTexte.disabled = false;
+
+            return;
+
+        }
+
+        enregistrementEnCours = false;
+
+        fenetre.close();
+
+        await chargerPublicationsEntreprise(
+            publication.entreprise_id
+        );
+
+    };
+
+    actions.append(annuler, enregistrer);
+
+    fenetre.append(
+        titre,
+        champTexte,
+        message,
+        actions
+    );
+
+    document.body.appendChild(fenetre);
+
+    fenetre.showModal();
+
+}
 // 💜 COMPAGNONS+ — FEED DES PUBLICATIONS PROFESSIONNELLES
 
 async function chargerPublicationsEntreprise(entrepriseId) {
@@ -5017,6 +5185,22 @@ for (const option of optionsPublication) {
     bouton.type = "button";
     bouton.textContent = option;
     bouton.disabled = true;
+
+// 💜 COMPAGNONS+ — MODIFICATION DU TEXTE PROFESSIONNEL
+
+if (option === optionsPublication[0]) {
+
+    bouton.disabled = false;
+
+    bouton.onclick = () => {
+
+        menuPublication.open = false;
+
+        ouvrirModificationPublicationEntreprise(publication);
+
+    };
+
+}
 
     bouton.style.cssText =
         "display:block;width:100%;margin:5px 0;" +
