@@ -2288,6 +2288,62 @@ document.querySelectorAll("main > section").forEach(section => {
 document.querySelectorAll('nav button[data-page]').forEach(b => {
   b.onclick = () => show(b.dataset.page);
 });
+// 💜 COMPAGNONS+ — CHARGEMENT DU FIL D'ACTUALITÉ
+
+async function chargerFilActualite(filtre = "tous") {
+
+    const liste = document.getElementById("listeFilActualite");
+
+    if (!liste) return;
+
+    liste.textContent = "Chargement des publications...";
+
+    const { data, error } = await supabaseClient.rpc(
+        "charger_fil_actualite"
+    );
+
+    if (error) {
+        console.error("Erreur du fil d'actualité :", error);
+        liste.textContent = "Impossible de charger les publications.";
+        return;
+    }
+
+    const publications = (data || []).filter(publication => {
+
+        return filtre === "tous" ||
+            publication.type_profil === filtre;
+
+    });
+
+    liste.replaceChildren();
+
+    if (publications.length === 0) {
+        liste.textContent = "Aucune publication à afficher.";
+        return;
+    }
+
+    for (const publication of publications) {
+
+        const carte = document.createElement("article");
+
+        carte.className = "entry";
+        carte.style.marginBottom = "20px";
+        carte.style.padding = "15px";
+
+        const auteur = document.createElement("h3");
+        auteur.textContent = publication.nom_affichage;
+
+        const texte = document.createElement("p");
+        texte.textContent = publication.texte || "";
+        texte.style.whiteSpace = "pre-wrap";
+
+        carte.append(auteur, texte);
+
+        liste.appendChild(carte);
+
+    }
+
+}
 // 💜 COMPAGNONS+ — NAVIGATION DU MENU ACCUEIL
 
 const boutonMenuAccueil = document.getElementById("boutonMenuAccueil");
@@ -2301,6 +2357,10 @@ boutonMenuAccueil.addEventListener("click", () => {
 document.getElementById("boutonFilActualite").addEventListener("click", () => {
     menuAccueil.hidden = true;
     show("filActualite");
+
+    if (!document.getElementById("filActualite").classList.contains("hidden")) {
+        chargerFilActualite();
+    }
 });
 
 menuAccueil.querySelectorAll("button[data-page]").forEach(bouton => {
