@@ -2378,6 +2378,42 @@ texte.style.whiteSpace = "pre-wrap";
 
 carte.append(entete, texte);
 
+// 💜 COMPAGNONS+ — MEDIAS DU FIL D'ACTUALITE
+
+const mediasActualite = Array.isArray(publication.medias)
+    ? publication.medias
+    : [];
+
+for (const media of mediasActualite) {
+
+    const urlSecurisee = estEntreprise
+        ? await obtenirUrlMediaPublicationEntreprise(media)
+        : await obtenirUrlMediaPublication(media);
+
+    if (!urlSecurisee) continue;
+
+    const elementMedia = document.createElement(
+        media.type === "video" ? "video" : "img"
+    );
+
+    elementMedia.src = urlSecurisee;
+
+    elementMedia.style.cssText =
+        "display:block;width:100%;max-width:100%;" +
+        "height:450px;max-height:65vh;object-fit:contain;" +
+        "background:#eee;border-radius:12px;margin-top:10px;";
+
+    if (media.type === "video") {
+        elementMedia.controls = true;
+        elementMedia.preload = "metadata";
+    } else {
+        elementMedia.alt = "Photo de la publication";
+    }
+
+    carte.appendChild(elementMedia);
+
+}
+
 liste.appendChild(carte);
 
 }
