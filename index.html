@@ -7248,13 +7248,69 @@ document.getElementById("enregistrerModificationPublication").onclick =
     message.textContent = "💜 Enregistrement en cours...";
 
     try {
-        const { error } = await supabaseClient
-            .from("publications")
-            .update({ texte: nouveauTexte })
-            .eq("id", publicationEnModification.id)
-            .eq("auteur_id", user.id);
+    const champMedias = document.getElementById(
+        "ajouterMediasModification"
+    );
 
-        if (error) throw error;
+    const nouveauxFichiers = Array.from(champMedias.files);
+
+    const mediasConserves = Array.isArray(
+        publicationEnModification.medias
+    )
+        ? [...publicationEnModification.medias]
+        : [];
+
+    for (const fichier of nouveauxFichiers) {
+        if (
+            !fichier.type.startsWith("image/") &&
+            !fichier.type.startsWith("video/")
+        ) {
+            throw new Error("Format de fichier non autorisé.");
+        }
+
+        if (fichier.size > 50 * 1024 * 1024) {
+            throw new Error("Un fichier dépasse la limite de 50 Mo.");
+        }
+    }
+
+    for (const fichier of nouveauxFichiers) {
+        const chemin =
+            user.id + "/" +
+            crypto.randomUUID() + "-" +
+            fichier.name;
+
+        const { error: erreurUpload } = await supabaseClient.storage
+            .from("publications-medias")
+            .upload(chemin, fichier, {
+                contentType: fichier.type,
+                upsert: false
+            });
+
+        if (erreurUpload) throw erreurUpload;
+
+        mediasConserves.push({
+            type: fichier.type.startsWith("video/")
+                ? "video"
+                : "photo",
+            chemin: chemin
+        });
+    }
+
+    const { error } = await supabaseClient
+        .from("publications")
+        .update({
+            texte: nouveauTexte,
+            medias: mediasConserves,
+            updated_at: new Date().toISOString()
+        })
+        .eq("id", publicationEnModification.id)
+        .eq("auteur_id", user.id)
+        .select("id")
+        .single();
+
+    if (error) throw error;
+
+    champMedias.value = "";
 
         fermerModificationPublication();
 
