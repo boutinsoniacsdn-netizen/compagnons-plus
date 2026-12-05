@@ -4975,7 +4975,67 @@ async function chargerPublicationsEntreprise(entrepriseId) {
                 ? "🔒 Privée"
                 : "🌍 Publique";
 
-        entete.append(date, visibilite);
+// 💜 COMPAGNONS+ — MENU DES PUBLICATIONS PROFESSIONNELLES
+
+const menuPublication = document.createElement("details");
+
+menuPublication.style.cssText =
+    "position:relative;margin-left:10px;";
+
+const boutonMenu = document.createElement("summary");
+
+boutonMenu.textContent = "⋯";
+boutonMenu.title = "Gérer la publication";
+
+boutonMenu.style.cssText =
+    "cursor:pointer;font-size:26px;font-weight:bold;" +
+    "color:#7952a5;list-style:none;padding:0 10px;";
+
+const optionsMenu = document.createElement("div");
+
+optionsMenu.style.cssText =
+    "position:absolute;right:0;top:100%;z-index:100;" +
+    "background:white;padding:10px;border-radius:10px;" +
+    "box-shadow:0 4px 15px #0003;min-width:220px;";
+
+const optionsPublication = [
+    "✏️ Modifier la publication",
+    "📷 Gérer les photos et vidéos",
+    publication.est_epinglee
+        ? "📌 Désépingler"
+        : "📌 Épingler",
+    publication.visibilite === "prive"
+        ? "🌍 Rendre publique"
+        : "🔒 Masquer la publication",
+    "🗑️ Supprimer la publication"
+];
+
+for (const option of optionsPublication) {
+
+    const bouton = document.createElement("button");
+
+    bouton.type = "button";
+    bouton.textContent = option;
+    bouton.disabled = true;
+
+    bouton.style.cssText =
+        "display:block;width:100%;margin:5px 0;" +
+        "text-align:left;white-space:nowrap;";
+
+    optionsMenu.appendChild(bouton);
+
+}
+
+menuPublication.append(boutonMenu, optionsMenu);
+
+const actionsEntete = document.createElement("div");
+
+actionsEntete.style.cssText =
+    "display:flex;align-items:center;gap:10px;";
+
+actionsEntete.append(visibilite, menuPublication);
+
+entete.append(date, actionsEntete);
 
         carte.appendChild(entete);
 
