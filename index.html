@@ -5043,6 +5043,625 @@ function ouvrirModificationPublicationEntreprise(publication) {
     fenetre.showModal();
 
 }
+// 💜 COMPAGNONS+ — FENETRE DE GESTION DES MEDIAS PROFESSIONNELS
+
+function ouvrirGestionMediasPublicationEntreprise(publication) {
+
+    const fenetre = document.createElement("dialog");
+
+    fenetre.id = "fenetreGestionMediasPublicationEntreprise";
+
+    fenetre.style.cssText = `
+        width:95%;
+        max-width:900px;
+        max-height:90vh;
+        overflow:auto;
+        border:none;
+        border-radius:15px;
+        padding:25px;
+        box-shadow:0 5px 25px #0003;
+    `;
+
+    const titre = document.createElement("h2");
+
+    titre.textContent = "📷 Gérer les photos et vidéos";
+
+    const mediasActuels = Array.isArray(publication.medias)
+        ? [...publication.medias]
+        : [];
+
+    const titreMedias = document.createElement("h3");
+
+    titreMedias.textContent = "Médias actuellement publiés";
+
+    const galerieMedias = document.createElement("div");
+
+    galerieMedias.style.cssText = `
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+        gap:15px;
+        margin:15px 0;
+    `;
+
+    const titreNouveaux = document.createElement("h3");
+
+    titreNouveaux.textContent = "Ajouter des photos et vidéos";
+
+    const nouveauxFichiers = document.createElement("input");
+
+    nouveauxFichiers.type = "file";
+
+    nouveauxFichiers.accept =
+        "image/jpeg,image/png,image/webp,image/gif," +
+        "video/mp4,video/webm,video/quicktime";
+
+    nouveauxFichiers.multiple = true;
+
+    const information = document.createElement("p");
+
+    information.textContent =
+        "Taille maximale : 50 Mo par fichier.";
+
+    information.className = "small";
+
+    const apercuNouveauxMedias = document.createElement("div");
+
+    apercuNouveauxMedias.style.cssText = `
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+        gap:15px;
+        margin:15px 0;
+    `;
+
+    const message = document.createElement("p");
+
+    message.setAttribute("role", "status");
+
+    const actions = document.createElement("div");
+
+    actions.style.cssText = `
+        display:flex;
+        justify-content:flex-end;
+        flex-wrap:wrap;
+        gap:10px;
+        margin-top:20px;
+    `;
+
+    const annuler = document.createElement("button");
+
+    annuler.type = "button";
+    annuler.textContent = "❌ Annuler";
+    annuler.className = "muted";
+
+    const enregistrer = document.createElement("button");
+
+    enregistrer.type = "button";
+    enregistrer.textContent = "💾 Enregistrer les médias";
+    enregistrer.disabled = true;
+  // 💜 COMPAGNONS+ — AFFICHAGE DES MEDIAS PROFESSIONNELS EXISTANTS
+
+let versionAffichageMedias = 0;
+
+async function afficherMediasActuels() {
+
+    const version = ++versionAffichageMedias;
+
+    galerieMedias.replaceChildren();
+
+    if (mediasActuels.length === 0) {
+
+        const indication = document.createElement("p");
+
+        indication.textContent = "Aucun média actuellement sélectionné.";
+        indication.className = "small";
+
+        galerieMedias.appendChild(indication);
+
+        return;
+
+    }
+
+    for (let index = 0; index < mediasActuels.length; index++) {
+
+        const media = mediasActuels[index];
+
+        const url = await obtenirUrlMediaPublicationEntreprise(media);
+
+        if (version !== versionAffichageMedias || !fenetre.open) {
+            return;
+        }
+
+        const carteMedia = document.createElement("div");
+
+        carteMedia.style.cssText = `
+            border:1px solid #ded5e8;
+            border-radius:12px;
+            padding:10px;
+            background:#f8f5fb;
+            overflow:hidden;
+        `;
+
+        const numero = document.createElement("p");
+
+        numero.textContent = "Média " + (index + 1);
+
+        numero.style.cssText = `
+            color:#7952a5;
+            font-weight:bold;
+            text-align:center;
+            margin:5px 0 10px;
+        `;
+
+        carteMedia.appendChild(numero);
+
+        if (url) {
+
+            const element = document.createElement(
+                media.type === "video" ? "video" : "img"
+            );
+
+            element.src = url;
+
+            element.style.cssText = `
+                width:100%;
+                height:180px;
+                object-fit:contain;
+                border-radius:8px;
+                background:#eee8f4;
+            `;
+
+            if (media.type === "video") {
+
+                element.controls = true;
+                element.preload = "metadata";
+                element.playsInline = true;
+
+            } else {
+
+                element.alt = "Photo de la publication";
+
+            }
+
+            carteMedia.appendChild(element);
+
+        } else {
+
+            const erreurMedia = document.createElement("p");
+
+            erreurMedia.textContent = "Aperçu indisponible.";
+
+            carteMedia.appendChild(erreurMedia);
+
+        }
+
+        const commandes = document.createElement("div");
+
+        commandes.style.cssText = `
+            display:flex;
+            justify-content:center;
+            flex-wrap:wrap;
+            gap:8px;
+            margin-top:10px;
+        `;
+
+        const precedent = document.createElement("button");
+
+        precedent.type = "button";
+        precedent.textContent = "⬅️";
+        precedent.title = "Déplacer vers la gauche";
+        precedent.disabled = index === 0;
+
+        precedent.onclick = () => {
+
+            [
+                mediasActuels[index - 1],
+                mediasActuels[index]
+            ] = [
+                mediasActuels[index],
+                mediasActuels[index - 1]
+            ];
+
+            afficherMediasActuels();
+
+        };
+
+        const suivant = document.createElement("button");
+
+        suivant.type = "button";
+        suivant.textContent = "➡️";
+        suivant.title = "Déplacer vers la droite";
+
+        suivant.disabled =
+            index === mediasActuels.length - 1;
+
+        suivant.onclick = () => {
+
+            [
+                mediasActuels[index],
+                mediasActuels[index + 1]
+            ] = [
+                mediasActuels[index + 1],
+                mediasActuels[index]
+            ];
+
+            afficherMediasActuels();
+
+        };
+
+        const retirer = document.createElement("button");
+
+        retirer.type = "button";
+        retirer.textContent = "🗑️";
+        retirer.title = "Retirer ce média";
+
+        retirer.onclick = () => {
+
+            mediasActuels.splice(index, 1);
+
+            afficherMediasActuels();
+
+        };
+
+        commandes.append(precedent, suivant, retirer);
+
+        carteMedia.appendChild(commandes);
+
+        galerieMedias.appendChild(carteMedia);
+
+    }
+
+}
+// 💜 COMPAGNONS+ — APERCU DES NOUVEAUX MEDIAS PROFESSIONNELS
+
+let fichiersAAjouter = [];
+
+let urlsApercu = [];
+
+function nettoyerUrlsApercu() {
+
+    urlsApercu.forEach(url => URL.revokeObjectURL(url));
+
+    urlsApercu = [];
+
+}
+
+function afficherNouveauxMedias() {
+
+    nettoyerUrlsApercu();
+
+    apercuNouveauxMedias.replaceChildren();
+
+    fichiersAAjouter.forEach((fichier, index) => {
+
+        const carte = document.createElement("div");
+
+        carte.style.cssText = `
+            border:1px solid #ded5e8;
+            border-radius:12px;
+            padding:10px;
+            background:#f8f5fb;
+            overflow:hidden;
+        `;
+
+        const url = URL.createObjectURL(fichier);
+
+        urlsApercu.push(url);
+
+        const estVideo = fichier.type.startsWith("video/");
+
+        const element = document.createElement(
+            estVideo ? "video" : "img"
+        );
+
+        element.src = url;
+
+        element.style.cssText = `
+            width:100%;
+            height:180px;
+            object-fit:contain;
+            border-radius:8px;
+            background:#eee8f4;
+        `;
+
+        if (estVideo) {
+
+            element.controls = true;
+            element.preload = "metadata";
+            element.playsInline = true;
+
+        } else {
+
+            element.alt = fichier.name;
+
+        }
+
+        const nom = document.createElement("p");
+
+        nom.textContent = fichier.name;
+
+        nom.style.cssText = `
+            font-size:12px;
+            overflow-wrap:anywhere;
+            text-align:center;
+        `;
+
+        const retirer = document.createElement("button");
+
+        retirer.type = "button";
+
+        retirer.textContent = "🗑️ Retirer";
+
+        retirer.onclick = () => {
+
+            fichiersAAjouter.splice(index, 1);
+
+            afficherNouveauxMedias();
+
+        };
+
+        carte.append(element, nom, retirer);
+
+        apercuNouveauxMedias.appendChild(carte);
+
+    });
+
+}
+
+nouveauxFichiers.addEventListener("change", () => {
+
+    const formatsAutorises = [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif",
+        "video/mp4",
+        "video/webm",
+        "video/quicktime"
+    ];
+
+    const erreurs = [];
+
+    for (const fichier of nouveauxFichiers.files) {
+
+        if (!formatsAutorises.includes(fichier.type)) {
+
+            erreurs.push(
+                fichier.name + " : format non autorisé."
+            );
+
+            continue;
+
+        }
+
+        if (fichier.size > 50 * 1024 * 1024) {
+
+            erreurs.push(
+                fichier.name + " : fichier trop volumineux."
+            );
+
+            continue;
+
+        }
+
+        fichiersAAjouter.push(fichier);
+
+    }
+
+    nouveauxFichiers.value = "";
+
+    afficherNouveauxMedias();
+
+    message.textContent = erreurs.join(" | ");
+
+    message.style.color = "#b53d55";
+
+});
+
+fenetre.addEventListener("close", nettoyerUrlsApercu);
+// 💜 COMPAGNONS+ — ENREGISTREMENT DES MEDIAS PROFESSIONNELS
+
+let enregistrementMediasEnCours = false;
+
+enregistrer.disabled = false;
+
+fenetre.addEventListener("cancel", (event) => {
+
+    if (enregistrementMediasEnCours) {
+        event.preventDefault();
+    }
+
+});
+
+enregistrer.onclick = async () => {
+
+    if (enregistrementMediasEnCours) {
+        return;
+    }
+
+    if (
+        mediasActuels.length === 0 &&
+        fichiersAAjouter.length === 0 &&
+        !(publication.texte || "").trim()
+    ) {
+
+        message.textContent =
+            "La publication doit conserver un texte ou un média.";
+
+        message.style.color = "#b53d55";
+
+        return;
+
+    }
+
+    enregistrementMediasEnCours = true;
+
+    const controles = fenetre.querySelectorAll("button, input");
+
+    const etatsControles = [...controles].map(element => ({
+        element: element,
+        disabled: element.disabled
+    }));
+
+    controles.forEach(element => {
+        element.disabled = true;
+    });
+
+    versionAffichageMedias++;
+
+    enregistrer.textContent = "⏳ Enregistrement...";
+
+    message.style.color = "#7952a5";
+
+    const mediasTeleverses = [];
+
+    let enregistrementDemande = false;
+
+    try {
+
+        for (let i = 0; i < fichiersAAjouter.length; i++) {
+
+            message.textContent =
+                "Téléversement du fichier " +
+                (i + 1) + " sur " +
+                fichiersAAjouter.length + "...";
+
+            const media =
+                await televerserMediaPublicationEntreprise(
+                    fichiersAAjouter[i],
+                    publication.entreprise_id
+                );
+
+            mediasTeleverses.push(media);
+
+        }
+
+        const mediasFinaux = [
+            ...mediasActuels,
+            ...mediasTeleverses
+        ];
+
+        message.textContent =
+            "Enregistrement des modifications...";
+
+        enregistrementDemande = true;
+
+        const { error } = await supabaseClient
+            .from("publications_entreprises")
+            .update({
+                medias: mediasFinaux
+            })
+            .eq("id", publication.id)
+            .eq("entreprise_id", publication.entreprise_id)
+            .select("id")
+            .single();
+
+        if (error) {
+            throw error;
+        }
+
+    } catch (error) {
+
+        console.error(
+            "Erreur enregistrement des medias professionnels :",
+            error
+        );
+
+        if (
+            !enregistrementDemande &&
+            mediasTeleverses.length > 0
+        ) {
+
+            try {
+
+                const { error: erreurNettoyage } =
+                    await supabaseClient.storage
+                        .from("publications-entreprises-medias")
+                        .remove(
+                            mediasTeleverses.map(media => media.chemin)
+                        );
+
+                if (erreurNettoyage) {
+                    console.error(erreurNettoyage);
+                }
+
+            } catch (erreurNettoyage) {
+
+                console.error(erreurNettoyage);
+
+            }
+
+        }
+
+        message.textContent = enregistrementDemande
+            ? "Enregistrement non confirmé. Annulez et actualisez la page avant de réessayer."
+            : "Impossible d'enregistrer les médias. " +
+                (error.message || "");
+
+        message.style.color = "#b53d55";
+
+        enregistrementMediasEnCours = false;
+
+        etatsControles.forEach(({ element, disabled }) => {
+            element.disabled = disabled;
+        });
+
+        enregistrer.textContent = "💾 Enregistrer les médias";
+
+        if (enregistrementDemande) {
+
+            enregistrer.disabled = true;
+
+        }
+
+        afficherMediasActuels();
+
+        return;
+
+    }
+
+    enregistrementMediasEnCours = false;
+
+    fenetre.close();
+
+    await chargerPublicationsEntreprise(
+        publication.entreprise_id
+    );
+
+};
+
+    annuler.onclick = () => {
+
+        fenetre.close();
+
+    };
+
+    fenetre.addEventListener("close", () => {
+
+        fenetre.remove();
+
+    });
+
+    actions.append(annuler, enregistrer);
+
+    fenetre.append(
+        titre,
+        titreMedias,
+        galerieMedias,
+        titreNouveaux,
+        nouveauxFichiers,
+        information,
+        apercuNouveauxMedias,
+        message,
+        actions
+    );
+
+    document.body.appendChild(fenetre);
+
+    fenetre.showModal();
+
+    afficherMediasActuels();
+
+}
 // 💜 COMPAGNONS+ — FEED DES PUBLICATIONS PROFESSIONNELLES
 
 async function chargerPublicationsEntreprise(entrepriseId) {
@@ -5202,6 +5821,22 @@ if (option === optionsPublication[0]) {
 
 }
 
+// 💜 COMPAGNONS+ — GESTION DES MEDIAS PROFESSIONNELS
+
+if (option === optionsPublication[1]) {
+
+    bouton.disabled = false;
+
+    bouton.onclick = () => {
+
+        menuPublication.open = false;
+
+        ouvrirGestionMediasPublicationEntreprise(publication);
+
+    };
+
+}
+  
     bouton.style.cssText =
         "display:block;width:100%;margin:5px 0;" +
         "text-align:left;white-space:nowrap;";
