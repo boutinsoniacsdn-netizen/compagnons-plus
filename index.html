@@ -5662,6 +5662,59 @@ enregistrer.onclick = async () => {
     afficherMediasActuels();
 
 }
+// 💜 COMPAGNONS+ — EPINGLER ET DESEPINGLER UNE PUBLICATION PROFESSIONNELLE
+
+let modificationEpingleEntrepriseEnCours = false;
+
+async function modifierEpinglePublicationEntreprise(publication) {
+
+    if (modificationEpingleEntrepriseEnCours) {
+        return;
+    }
+
+    modificationEpingleEntrepriseEnCours = true;
+
+    const nouvelEtat = !publication.est_epinglee;
+
+    try {
+
+        const { error } = await supabaseClient
+            .from("publications_entreprises")
+            .update({
+                est_epinglee: nouvelEtat
+            })
+            .eq("id", publication.id)
+            .eq("entreprise_id", publication.entreprise_id)
+            .select("id")
+            .single();
+
+        if (error) {
+            throw error;
+        }
+
+        await chargerPublicationsEntreprise(
+            publication.entreprise_id
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Erreur modification publication epinglee :",
+            error
+        );
+
+        alert(
+            "Impossible de confirmer la modification. Actualisez la page avant de réessayer."
+        );
+
+    } finally {
+
+        modificationEpingleEntrepriseEnCours = false;
+
+    }
+
+}
+
 // 💜 COMPAGNONS+ — FEED DES PUBLICATIONS PROFESSIONNELLES
 
 async function chargerPublicationsEntreprise(entrepriseId) {
@@ -5832,6 +5885,21 @@ if (option === optionsPublication[1]) {
         menuPublication.open = false;
 
         ouvrirGestionMediasPublicationEntreprise(publication);
+
+    };
+
+}
+// 💜 COMPAGNONS+ — EPINGLER UNE PUBLICATION PROFESSIONNELLE
+
+if (option === optionsPublication[2]) {
+
+    bouton.disabled = false;
+
+    bouton.onclick = () => {
+
+        menuPublication.open = false;
+
+        modifierEpinglePublicationEntreprise(publication);
 
     };
 
