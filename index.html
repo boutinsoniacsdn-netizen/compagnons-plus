@@ -5859,6 +5859,21 @@ titreEpinglees.textContent = "📌 Publications épinglées";
 titreEpinglees.style.color = "#7952a5";
 
 sectionEpinglees.appendChild(titreEpinglees);
+// 💜 COMPAGNONS+ — GRILLE DES PUBLICATIONS EPINGLEES
+
+const grilleEpinglees = document.createElement("div");
+
+grilleEpinglees.style.cssText = `
+    display:grid;
+    grid-template-columns:repeat(3,minmax(220px,1fr));
+    overflow-x:auto;
+    padding-bottom:8px;
+    gap:12px;
+    align-items:stretch;
+    width:100%;
+`;
+
+sectionEpinglees.appendChild(grilleEpinglees);
 
 const publicationsEpinglees = publications.filter(
     publication => publication.est_epinglee
@@ -6085,7 +6100,7 @@ if (mediasDisponibles.length > 0) {
 
     zoneMedia.style.cssText = `
         width:100%;
-        height:400px;
+        height:${sectionEpinglee ? "180px" : "400px"};
         display:flex;
         align-items:center;
         justify-content:center;
@@ -6205,7 +6220,13 @@ if (mediasDisponibles.length > 0) {
 
                 if (sectionEpinglee) {
 
-            sectionEpinglees.appendChild(carte);
+            carte.style.minWidth = "0";
+            carte.style.width = "100%";
+            carte.style.boxSizing = "border-box";
+            carte.style.margin = "0";
+            carte.style.overflowWrap = "anywhere";
+
+            grilleEpinglees.appendChild(carte);
 
         } else {
 
