@@ -8397,7 +8397,10 @@ if (!(await confirmation)) return;
         }
 
         if (count >= 3) {
-            alert("📌 Tu peux épingler un maximum de 3 publications !");
+            alert(
+                 "📌 Vous pouvez épingler un maximum de 3 publications personnelles.\n\n" +
+                 "Veuillez désépingler une publication avant d'en épingler une nouvelle."
+);
             return;
         }
     }
@@ -8408,10 +8411,24 @@ if (!(await confirmation)) return;
         .eq("id", publication.id)
         .eq("auteur_id", user.id);
 
-    if (error) {
+    // 💜 COMPAGNONS+ — LIMITE DES PUBLICATIONS EPINGLEES PERSONNELLES
+
+if (error) {
+
+    if (
+        error.code === "P0001" &&
+        error.message === "LIMITE_EPINGLES_PERSONNELLES"
+    ) {
+        alert(
+            "📌 Vous pouvez épingler un maximum de 3 publications personnelles.\n\n" +
+            "Veuillez désépingler une publication avant d'en épingler une nouvelle."
+        );
+    } else {
         alert("❌ " + error.message);
-        return;
     }
+
+    return;
+}
 
     await chargerPublicationsPersonnelles();
 };
