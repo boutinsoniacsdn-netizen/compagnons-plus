@@ -5758,9 +5758,21 @@ async function modifierEpinglePublicationEntreprise(publication) {
             error
         );
 
-        alert(
-            "Impossible de confirmer la modification. Actualisez la page avant de réessayer."
-        );
+        // 💜 COMPAGNONS+ — MESSAGE DE LIMITE DES PUBLICATIONS EPINGLEES
+
+if (
+    error.code === "P0001" &&
+    error.message === "LIMITE_EPINGLES_ENTREPRISE"
+) {
+    alert(
+        "📌 Vous pouvez épingler un maximum de 3 publications par entreprise.\n\n" +
+        "Veuillez désépingler une publication avant d'en épingler une nouvelle."
+    );
+} else {
+    alert(
+        "Impossible de confirmer la modification. Actualisez la page avant de réessayer."
+    );
+}
 
     } finally {
 
