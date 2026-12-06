@@ -5736,7 +5736,6 @@ async function chargerPublicationsEntreprise(entrepriseId) {
             "est_epinglee, created_at, updated_at"
         )
         .eq("entreprise_id", entrepriseId)
-        .order("est_epinglee", { ascending: false })
         .order("created_at", { ascending: false });
 
     if (entrepriseActiveId !== entrepriseId) {
@@ -5784,9 +5783,44 @@ async function chargerPublicationsEntreprise(entrepriseId) {
 
     }
 
-    const fragment = document.createDocumentFragment();
+    // 💜 COMPAGNONS+ — SECTION DES PUBLICATIONS EPINGLEES
 
-    for (const publication of publications) {
+const fragment = document.createDocumentFragment();
+
+const sectionEpinglees = document.createElement("section");
+
+sectionEpinglees.style.cssText = `
+    margin-bottom:25px;
+    padding:15px;
+    border:2px solid #c9b4df;
+    border-radius:15px;
+    background:#f8f5fb;
+`;
+
+const titreEpinglees = document.createElement("h3");
+
+titreEpinglees.textContent = "📌 Publications épinglées";
+
+titreEpinglees.style.color = "#7952a5";
+
+sectionEpinglees.appendChild(titreEpinglees);
+
+const publicationsEpinglees = publications.filter(
+    publication => publication.est_epinglee
+);
+
+const publicationsAAfficher = [
+    ...publicationsEpinglees.map(publication => ({
+        publication,
+        sectionEpinglee: true
+    })),
+    ...publications.map(publication => ({
+        publication,
+        sectionEpinglee: false
+    }))
+];
+
+for (const { publication, sectionEpinglee } of publicationsAAfficher) {
 
         const carte = document.createElement("article");
 
@@ -6114,11 +6148,25 @@ if (mediasDisponibles.length > 0) {
 
 }
 
-        fragment.appendChild(carte);
+                if (sectionEpinglee) {
+
+            sectionEpinglees.appendChild(carte);
+
+        } else {
+
+            fragment.appendChild(carte);
+
+        }
 
     }
 
     if (entrepriseActiveId === entrepriseId) {
+
+        if (publicationsEpinglees.length > 0) {
+
+            conteneur.insertBefore(sectionEpinglees, titre);
+
+        }
 
         conteneur.appendChild(fragment);
 
