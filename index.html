@@ -377,9 +377,19 @@ a {
 
     <p id="descriptionProfilEntreprise"></p>
 
-    <button type="button" id="modifierProfilEntreprise">
-      🎨 Personnaliser mon profil
-    </button>
+    <!-- 💜 COMPAGNONS+ — ACTIONS DU PROFIL PROFESSIONNEL -->
+
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;width:100%;">
+
+  <button type="button" id="modifierProfilEntreprise">
+    🎨 Personnaliser mon profil
+  </button>
+
+  <button type="button" id="ouvrirCreationPublicationEntreprise">
+    ＋ Publier
+  </button>
+
+</div>
 
   </div>
 
@@ -387,7 +397,14 @@ a {
 
   <!-- Création des publications professionnelles -->
 
-  <div id="creationPublicationEntreprise" class="card">
+  <!-- 💜 COMPAGNONS+ — FENETRE DE CREATION PROFESSIONNELLE -->
+
+<dialog
+  id="creationPublicationEntreprise"
+  class="card"
+  aria-label="Créer une publication professionnelle"
+  style="width:90%;max-width:650px;max-height:85vh;overflow-y:auto;border:1px solid #c9b4df;border-radius:15px;padding:25px;box-sizing:border-box;"
+>
 
     <h3>🐾 Quoi de neuf dans votre entreprise ?</h3>
 
@@ -430,7 +447,12 @@ a {
 
     <p id="messagePublicationEntreprise" role="status"></p>
 
-</div>
+  <button type="button" id="annulerCreationPublicationEntreprise"
+    style="margin-top:15px;background:#777;">
+    Annuler
+  </button>
+
+</dialog>
 
   <!-- Annonces professionnelles -->
 
@@ -4707,6 +4729,36 @@ async function obtenirUrlMediaPublicationEntreprise(media) {
     return data.signedUrl;
 
 }
+// 💜 COMPAGNONS+ — OUVERTURE ET FERMETURE DE LA FENETRE DE PUBLICATION
+
+const fenetreCreationPublicationEntreprise =
+    document.getElementById("creationPublicationEntreprise");
+
+document.getElementById(
+    "ouvrirCreationPublicationEntreprise"
+).addEventListener("click", function () {
+    if (!fenetreCreationPublicationEntreprise.open) {
+        fenetreCreationPublicationEntreprise.showModal();
+    }
+});
+
+document.getElementById(
+    "annulerCreationPublicationEntreprise"
+).addEventListener("click", function () {
+    if (document.getElementById("boutonPublierEntreprise").disabled) {
+        return;
+    }
+
+    fenetreCreationPublicationEntreprise.close();
+});
+
+fenetreCreationPublicationEntreprise.addEventListener(
+    "cancel", function (event) {
+        if (document.getElementById("boutonPublierEntreprise").disabled) {
+            event.preventDefault();
+        }
+    }
+);
 // 💜 COMPAGNONS+ — ENREGISTREMENT DES PUBLICATIONS PROFESSIONNELLES
 
 document.getElementById(
@@ -4827,6 +4879,9 @@ publicationEntrepriseEnCours = true;
             message.style.color = "#287a42";
 
           await chargerPublicationsEntreprise(entrepriseId);
+
+// 💜 Fermer la fenêtre après une publication réussie
+fenetreCreationPublicationEntreprise.close();
 
         }
 
