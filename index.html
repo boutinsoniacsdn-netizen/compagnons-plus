@@ -505,7 +505,10 @@ a {
   <button type="button" id="modifierProfilPersonnel">
     ✏️ Modifier mon profil
   </button>
-
+<button type="button" id="ouvrirPublicationPersonnelle">
+  + Publier
+</button>
+      
 </div>
   </div>
 
@@ -551,40 +554,53 @@ a {
             margin-bottom:20px;">
 </div>
 
-<h3>💜 Mon fil d'actualité</h3>
+<dialog id="fenetreCreationPublicationPersonnelle"
+  style="width:90%;max-width:600px;border:1px solid #c9b4df;border-radius:15px;padding:20px;box-sizing:border-box;">
 
-  <div class="card">
-    <h4>🐾 Quoi de neuf ?</h4>
+  <h3>💜 Créer une publication</h3>
 
-    <textarea
-      id="texteNouvellePublication"
-      placeholder="Partage un moment avec tes compagnons..."
-      rows="4"
-      style="width:100%;box-sizing:border-box;"
-    ></textarea>
+  <textarea
+    id="texteNouvellePublication"
+    placeholder="Partage un moment avec tes compagnons..."
+    rows="4"
+    style="width:100%;box-sizing:border-box;"
+  ></textarea>
 
-    <div style="margin-top:10px;">
-      <label for="mediaNouvellePublication">
-        📷 Photo / 🎥 Vidéo
-      </label>
+  <div style="margin-top:10px;">
+    <label for="mediaNouvellePublication">
+      📷 Photo / 🎥 Vidéo
+    </label>
 
-      <input
-        type="file"
-        id="mediaNouvellePublication"
-        accept="image/*,video/*"
-        multiple
-      >
-    </div>
+    <input
+      type="file"
+      id="mediaNouvellePublication"
+      accept="image/*,video/*"
+      multiple
+    >
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+
+    <button type="button"
+      id="boutonAnnulerPublicationPersonnelle">
+      Annuler
+    </button>
 
     <button type="button" id="boutonPublierFil">
       💜 Publier
     </button>
+
   </div>
 
-  <h3>🐾 Mes annonces publiées</h3>
-  <div id="filAnnoncesPersonnel"></div>
+</dialog>
 
-  <div id="publicationsProfilPersonnel"></div>
+<h3>🐾 Mes annonces publiées</h3>
+
+<div id="filAnnoncesPersonnel"></div>
+
+<h3>💜 Mon fil d'actualité</h3>
+
+<div id="publicationsProfilPersonnel"></div>
 
 </div>
 
@@ -6661,7 +6677,27 @@ document.getElementById("enregistrerProfilPersonnel").addEventListener("click", 
     }
 });
 // COMPAGNONS+ - PUBLICATIONS DU FIL D'ACTUALITÉ
+  const fenetreCreationPublicationPersonnelle =
+  document.getElementById("fenetreCreationPublicationPersonnelle");
 
+  document.getElementById("ouvrirPublicationPersonnelle")
+  .addEventListener("click", () => {
+    fenetreCreationPublicationPersonnelle.showModal();
+  });
+
+document.getElementById("boutonAnnulerPublicationPersonnelle")
+  .addEventListener("click", () => {
+    if (document.getElementById("boutonPublierFil").disabled) return;
+
+    fenetreCreationPublicationPersonnelle.close();
+  });
+
+fenetreCreationPublicationPersonnelle
+  .addEventListener("cancel", (event) => {
+    if (document.getElementById("boutonPublierFil").disabled) {
+      event.preventDefault();
+    }
+  });
 document.getElementById("boutonPublierFil")
     .addEventListener("click", async () => {
 
@@ -6677,17 +6713,18 @@ document.getElementById("boutonPublierFil")
         return;
     }
 
-    const { data: { user }, error: erreurConnexion } =
-        await supabaseClient.auth.getUser();
+    if (bouton.disabled) return;
 
-    if (erreurConnexion || !user) {
-        alert("Tu dois être connecté pour publier.");
-        return;
-    }
+bouton.disabled = true;
 
-    bouton.disabled = true;
+try {
+  const { data: { user }, error: erreurConnexion } =
+    await supabaseClient.auth.getUser();
 
-    try {
+  if (erreurConnexion || !user) {
+    alert("Tu dois être connecté pour publier.");
+    return;
+  }
         const medias = [];
 
         const typesAutorises = [
@@ -6741,9 +6778,17 @@ document.getElementById("boutonPublierFil")
         if (error) throw error;
 
         document.getElementById("texteNouvellePublication").value = "";
-        document.getElementById("mediaNouvellePublication").value = "";
+document.getElementById("mediaNouvellePublication").value = "";
 
-        alert("💜 Ta publication a été enregistrée !");
+fenetreCreationPublicationPersonnelle.close();
+
+alert("💜 Ta publication a été enregistrée !");
+
+try {
+  await chargerPublicationsPersonnelles();
+} catch (erreurActualisation) {
+  console.error("Erreur d'actualisation du fil personnel :", erreurActualisation);
+}
 
     } catch (erreur) {
         alert("❌ Erreur de publication : " + erreur.message);
