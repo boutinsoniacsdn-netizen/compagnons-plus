@@ -1840,7 +1840,7 @@ a {
 <label>
       Description
       <input id="descriptionDepense"/>
-</label><label>Associer à un animal (facultatif)<select id="animalDepense"><option value="">Aucun</option></select></label><label>Associer à une portée (facultatif)<select id="porteeDepense"><option value="">Aucune</option></select></label>
+</label><label>     Associer cette dépense à     <select id="modeAssociationDepense">         <option value="general">Dépense générale</option>         <option value="tous">Tous mes animaux</option>         <option value="especes">Une ou plusieurs espèces</option>         <option value="races">Une ou plusieurs races</option>         <option value="ages">Un ou plusieurs groupes d'âge</option>         <option value="animaux">Un ou plusieurs animaux précis</option>         <option value="portees">Une ou plusieurs portées</option>     </select> </label>  <div id="zoneAssociationDepense" hidden style="margin:12px 0;padding:15px;background:#f5f0fa;border:1px solid #c9b4df;border-radius:10px;">     <div id="choixAssociationDepense"></div>     <p id="resumeAssociationDepense" style="color:#7952a5;font-size:13px;"></p> </div> <label style="display:none;">Associer à un animal (facultatif)<select id="animalDepense"><option value="">Aucun</option></select></label><label style="display:none;">Associer à une portée (facultatif)<select id="porteeDepense"><option value="">Aucune</option></select></label>
 <button>
       Ajouter la dépense
      </button><button class="muted" id="annulerDepense" type="button">Annuler la modification</button>
@@ -3353,14 +3353,102 @@ render = function enhancedRender() {
     const pList = $('listePortees'); pList.replaceChildren();
     state.portees.forEach((p,i)=>{
         const babies = state.animaux.filter(a=>a.porteeId && a.porteeId===p.id);
-        const expenses = state.depenses.filter(d=>d.porteeId && d.porteeId===p.id).reduce((s,d)=>s+Number(d.montant||0),0);
+        const expenses = state.depenses.reduce((total, d) => {
+        const montant = Number(d.montant) || 0;
+
+    if (d.modeAssociation === 'portees') {
+        const selections = Array.isArray(d.associations)
+            ? [...new Set(d.associations.map(String))]
+            : [];
+
+        if (selections.includes(String(p.id))) {
+            return total + montant / selections.length;
+        }
+
+        return total;
+    }
+
+    if (!d.modeAssociation && d.porteeId &&
+        String(d.porteeId) === String(p.id)) {
+        return total + montant;
+    }
+
+    return total;
+}, 0);
         row(pList,[`Maman : ${p.maman}`,`Naissance : ${p.date}`,`Bébés déclarés : ${p.nombre}`,`Bébés associés : ${babies.length}${babies.length?' — '+babies.map(a=>a.nom).join(', '):''}`,`Dépenses associées : ${money(expenses)}`,p.notes],[action('✏️ Modifier',()=>editLitter(i)),action('🗑️ Supprimer',()=>remove('portees',i),true)]);
     });
-    const dList = $('listeDepenses'); dList.replaceChildren();
-    state.depenses.forEach((d,i)=>{
-        const animal = animalById(d.animalId), litter = porteeById(d.porteeId);
-        row(dList,[d.categorie,money(d.montant),d.date,d.description,animal?`Animal : ${animal.nom}`:'',litter?`Portée : ${porteeLabel(litter)}`:''],[action('✏️ Modifier',()=>editExpense(i)),action('🗑️ Supprimer',()=>remove('depenses',i),true)]);
-    });
+    const dList = $('listeDepenses');
+dList.replaceChildren();
+
+state.depenses.forEach((d, i) => {
+    const animal = animalById(d.animalId);
+    const litter = porteeById(d.porteeId);
+
+    const mode = d.modeAssociation ||
+        (d.animalId ? 'animaux' :
+        d.porteeId ? 'portees' : 'general');
+
+    const selections = Array.isArray(d.associations)
+        ? d.associations
+        : d.animalId
+            ? [d.animalId]
+            : d.porteeId
+                ? [d.porteeId]
+                : [];
+
+    let association = '';
+
+    switch (mode) {
+        case 'general':
+            association = 'Dépense générale';
+            break;
+
+        case 'tous':
+            association = 'Tous mes animaux';
+            break;
+
+        case 'especes':
+            association = 'Espèces : ' + selections.join(', ');
+            break;
+
+        case 'races':
+            association = 'Races : ' + selections.join(', ');
+            break;
+
+        case 'ages':
+            association = "Groupes d'âge : " + selections.join(', ');
+            break;
+
+        case 'animaux':
+            association = 'Animaux : ' + selections.map(id => {
+                const a = animalById(id);
+                return a ? a.nom : 'Animal non disponible';
+            }).join(', ');
+            break;
+
+        case 'portees':
+            association = 'Portées : ' + selections.map(id => {
+                const p = porteeById(id);
+                return p ? porteeLabel(p) : 'Portée non disponible';
+            }).join(', ');
+            break;
+    }
+
+    if (!d.modeAssociation && animal && litter) {
+        association = `Animal : ${animal.nom} — Portée : ${porteeLabel(litter)}`;
+    }
+
+    row(dList, [
+        d.categorie,
+        money(d.montant),
+        d.date,
+        d.description,
+        association
+    ], [
+        action('✏️ Modifier', () => editExpense(i)),
+        action('🗑️ Supprimer', () => remove('depenses', i), true)
+    ]);
+});
     // Le sélecteur de soins de la v3 d'origine reste compatible avec ses anciennes données.
     renderFinance(); renderGrowth();
     $('nbAnimaux').textContent=state.animaux.filter(activeStatus).length;
@@ -3421,18 +3509,289 @@ $('croissanceForm').onsubmit=e=>{
     if(commit('croissance',[...state.croissance,item])){$('croissanceForm').reset();$('dateCroissance').value=dateToday();}
 };
 
+// 💜 COMPAGNONS+ — MOTEUR D'ASSOCIATION DES DEPENSES
+
+function animauxDisponiblesDepense() {
+    return state.animaux.filter(a => activeStatus(a) && a.id);
+}
+
+function normaliserAssociationDepense(valeur) {
+    return String(valeur || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+}
+
+function especesDisponiblesDepense() {
+    const especes = new Map();
+
+    animauxDisponiblesDepense().forEach(a => {
+        const espece = String(a.espece || '').trim();
+        if (espece) {
+            especes.set(normaliserAssociationDepense(espece), espece);
+        }
+    });
+
+    return [...especes.values()].sort((a, b) =>
+        a.localeCompare(b, 'fr')
+    );
+}
+
+function racesDisponiblesDepense() {
+    const races = new Map();
+
+    animauxDisponiblesDepense().forEach(a => {
+        const espece = String(a.espece || '').trim();
+        const race = String(a.race || '').trim();
+
+        if (espece && race) {
+            const cle = normaliserAssociationDepense(espece)
+                + '|' + normaliserAssociationDepense(race);
+
+            races.set(cle, {
+                cle: cle,
+                espece: espece,
+                race: race
+            });
+        }
+    });
+
+    return [...races.values()].sort((a, b) =>
+        (a.espece + ' ' + a.race).localeCompare(
+            b.espece + ' ' + b.race, 'fr'
+        )
+    );
+}
+// 💜 COMPAGNONS+ — GROUPES D'AGE DES ANIMAUX
+
+function ageAnimalDepense(animal, dateReference = dateToday()) {
+    if (!animal.naissance) return null;
+
+    const naissance = new Date(animal.naissance);
+    const reference = new Date(dateReference);
+
+    if (
+        !Number.isFinite(naissance.getTime()) ||
+        !Number.isFinite(reference.getTime()) ||
+        naissance > reference
+    ) {
+        return null;
+    }
+
+    let mois =
+        (reference.getUTCFullYear() - naissance.getUTCFullYear()) * 12
+        + reference.getUTCMonth()
+        - naissance.getUTCMonth();
+
+    if (reference.getUTCDate() < naissance.getUTCDate()) {
+        mois--;
+    }
+
+    return Math.max(0, mois);
+}
+
+function groupeAgeAnimalDepense(animal, dateReference = dateToday()) {
+    const age = ageAnimalDepense(animal, dateReference);
+
+    if (age === null) return "Age inconnu";
+
+    const espece = normaliserAssociationDepense(animal.espece);
+
+    if (["chat", "chats", "chaton", "chatons"].includes(espece)) {
+        return age < 12 ? "Chatons" : "Chats adultes";
+    }
+
+    if (["chien", "chiens", "chiot", "chiots"].includes(espece)) {
+        return age < 12 ? "Chiots" : "Chiens adultes";
+    }
+
+    if (age < 3) return "Moins de 3 mois";
+    if (age < 6) return "3 a 5 mois";
+    if (age < 12) return "6 a 11 mois";
+    if (age < 24) return "1 a 2 ans";
+    if (age < 60) return "2 a 5 ans";
+
+    return "5 ans et plus";
+}
+// 💜 COMPAGNONS+ — CHOIX DES ASSOCIATIONS FINANCIERES
+
+function choixDisponiblesAssociationDepense(mode) {
+    const animaux = animauxDisponiblesDepense();
+    const dateReference = $('dateDepense').value || dateToday();
+
+    switch (mode) {
+
+        case 'especes':
+            return especesDisponiblesDepense().map(espece => ({
+                valeur: normaliserAssociationDepense(espece),
+                texte: espece
+            }));
+
+        case 'races':
+            return racesDisponiblesDepense().map(race => ({
+                valeur: race.cle,
+                texte: race.espece + ' — ' + race.race
+            }));
+
+        case 'ages': {
+            const groupes = new Map();
+
+            animaux.forEach(animal => {
+                const groupe = groupeAgeAnimalDepense(
+                    animal, dateReference
+                );
+
+                const texte = animal.espece + ' — ' + groupe;
+                const valeur = normaliserAssociationDepense(texte);
+
+                groupes.set(valeur, {
+                    valeur: valeur,
+                    texte: texte
+                });
+            });
+
+            return [...groupes.values()].sort((a, b) =>
+                a.texte.localeCompare(b.texte, 'fr')
+            );
+        }
+
+        case 'animaux':
+            return animaux.map(animal => ({
+                valeur: String(animal.id),
+                texte: animal.nom + ' — ' + animal.espece
+            }));
+
+        case 'portees':
+            return state.portees.filter(p => p.id).map(portee => ({
+                valeur: String(portee.id),
+                texte: porteeLabel(portee)
+            }));
+
+        default:
+            return [];
+    }
+}
+// 💜 COMPAGNONS+ — AFFICHAGE DES ASSOCIATIONS FINANCIÈRES
+
+function lireChoixAssociationDepense() {
+    return Array.from(
+        $('choixAssociationDepense').querySelectorAll(
+            'input[type="checkbox"]:checked'
+        )
+    ).map(caseChoix => caseChoix.value);
+}
+
+function actualiserResumeAssociationDepense() {
+    const nombre = lireChoixAssociationDepense().length;
+
+    $('resumeAssociationDepense').textContent =
+        nombre === 0
+            ? "Aucun élément sélectionné."
+            : nombre + " élément(s) sélectionné(s).";
+}
+
+function afficherChoixAssociationDepense(selections = []) {
+    const mode = $('modeAssociationDepense').value;
+    const zone = $('zoneAssociationDepense');
+    const conteneur = $('choixAssociationDepense');
+    const resume = $('resumeAssociationDepense');
+
+    conteneur.replaceChildren();
+    resume.textContent = '';
+
+    zone.hidden = mode === 'general' || mode === 'tous';
+
+    if (zone.hidden) return;
+
+    const choix = choixDisponiblesAssociationDepense(mode);
+
+    if (choix.length === 0) {
+        resume.textContent =
+            "Aucun élément disponible pour cette sélection.";
+        return;
+    }
+
+    const valeursSelectionnees = selections.map(String);
+
+    choix.forEach(element => {
+        const etiquette = document.createElement('label');
+
+        etiquette.style.cssText =
+            'display:flex;align-items:center;gap:10px;' +
+            'padding:8px;margin:4px 0;cursor:pointer;';
+
+        const caseChoix = document.createElement('input');
+
+        caseChoix.type = 'checkbox';
+        caseChoix.value = String(element.valeur);
+        caseChoix.style.cssText = 'width:auto;margin:0;';
+
+        caseChoix.checked =
+            valeursSelectionnees.includes(caseChoix.value);
+
+        caseChoix.addEventListener(
+            'change',
+            actualiserResumeAssociationDepense
+        );
+
+        const texte = document.createElement('span');
+        texte.textContent = element.texte;
+
+        etiquette.append(caseChoix, texte);
+        conteneur.appendChild(etiquette);
+    });
+
+    actualiserResumeAssociationDepense();
+}
+
+$('modeAssociationDepense').addEventListener('change', () => {
+    afficherChoixAssociationDepense();
+});
+
+$('dateDepense').addEventListener('change', () => {
+    const selections = lireChoixAssociationDepense();
+    afficherChoixAssociationDepense(selections);
+});
+
 function editExpense(i) {
-    const d=state.depenses[i];$('editDepense').value=i;
-    $('categorieDepense').value=d.categorie;$('montantDepense').value=d.montant;
-    $('dateDepense').value=d.date;$('descriptionDepense').value=d.description||'';
-    $('animalDepense').value=d.animalId||'';$('porteeDepense').value=d.porteeId||'';
+    const d = state.depenses[i];
+
+    $('editDepense').value = i;
+    $('categorieDepense').value = d.categorie;
+    $('montantDepense').value = d.montant;
+    $('dateDepense').value = d.date;
+    $('descriptionDepense').value = d.description || '';
+
+    $('animalDepense').value = d.animalId || '';
+    $('porteeDepense').value = d.porteeId || '';
+
+    let mode = d.modeAssociation || 'general';
+    let selections = Array.isArray(d.associations)
+        ? [...d.associations]
+        : [];
+
+    if (!d.modeAssociation) {
+        if (d.animalId) {
+            mode = 'animaux';
+            selections = [String(d.animalId)];
+        } else if (d.porteeId) {
+            mode = 'portees';
+            selections = [String(d.porteeId)];
+        }
+    }
+
     show('depenses');
 
-$('titreFenetreDepense').textContent = '✏️ Modifier une dépense';
+    $('modeAssociationDepense').value = mode;
+    afficherChoixAssociationDepense(selections);
 
-$('fenetreDepense').showModal();
+    $('titreFenetreDepense').textContent =
+        '✏️ Modifier une dépense';
 
-$('montantDepense').focus();
+    $('fenetreDepense').showModal();
+
+    $('montantDepense').focus();
 }
 // 💜 COMPAGNONS+ — OUVERTURE ET FERMETURE DES DEPENSES
 
@@ -3440,6 +3799,9 @@ $('ouvrirAjoutDepense').onclick = () => {
     $('depenseForm').reset();
     $('editDepense').value = '';
     $('dateDepense').value = dateToday();
+
+    $('modeAssociationDepense').value = 'general';
+    afficherChoixAssociationDepense();
 
     $('titreFenetreDepense').textContent = '💰 Ajouter une dépense';
 
@@ -3453,18 +3815,65 @@ $('annulerDepense').onclick = () => {
 
     $('fenetreDepense').close();
 };
-$('depenseForm').onsubmit=e=>{
-    e.preventDefault();
-    const i=$('editDepense').value===''?-1:Number($('editDepense').value);
-    const d={id:i>=0?state.depenses[i].id:newId(),categorie:$('categorieDepense').value,montant:Number($('montantDepense').value),date:$('dateDepense').value,description:$('descriptionDepense').value,animalId:$('animalDepense').value,porteeId:$('porteeDepense').value};
-    const next=[...state.depenses];if(i>=0)next[i]=d;else next.push(d);
-    if (commit('depenses', next)) {
-    $('depenseForm').reset();
-    $('editDepense').value = '';
-    $('dateDepense').value = dateToday();
+// 💜 COMPAGNONS+ — ENREGISTREMENT DES DÉPENSES
 
-    $('fenetreDepense').close();
-}
+$('depenseForm').onsubmit = e => {
+    e.preventDefault();
+
+    const i = $('editDepense').value === ''
+        ? -1
+        : Number($('editDepense').value);
+
+    const mode = $('modeAssociationDepense').value;
+    const selections = lireChoixAssociationDepense();
+
+    if (
+        mode !== 'general' &&
+        mode !== 'tous' &&
+        selections.length === 0
+    ) {
+        alert("Veuillez sélectionner au moins un élément.");
+        return;
+    }
+
+    const d = {
+        ...(i >= 0 ? state.depenses[i] : {}),
+        id: i >= 0 ? state.depenses[i].id : newId(),
+        categorie: $('categorieDepense').value,
+        montant: Number($('montantDepense').value),
+        date: $('dateDepense').value,
+        description: $('descriptionDepense').value,
+
+        modeAssociation: mode,
+        associations: selections,
+
+        animalId: mode === 'animaux' && selections.length === 1
+            ? selections[0]
+            : '',
+
+        porteeId: mode === 'portees' && selections.length === 1
+            ? selections[0]
+            : ''
+    };
+
+    const next = [...state.depenses];
+
+    if (i >= 0) {
+        next[i] = d;
+    } else {
+        next.push(d);
+    }
+
+    if (commit('depenses', next)) {
+        $('depenseForm').reset();
+        $('editDepense').value = '';
+        $('dateDepense').value = dateToday();
+
+        $('modeAssociationDepense').value = 'general';
+        afficherChoixAssociationDepense();
+
+        $('fenetreDepense').close();
+    }
 };
 
 function editRevenue(i) {
