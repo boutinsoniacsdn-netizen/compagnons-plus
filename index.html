@@ -1782,7 +1782,30 @@ a {
 <h2>
      💰 Dépenses
     </h2>
-<form id="depenseForm"><input id="editDepense" type="hidden"/>
+<!-- 💜 COMPAGNONS+ — ACTIONS FINANCIERES -->
+
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin:20px 0;">
+
+  <button type="button" id="ouvrirAjoutDepense">
+    ➕ Ajouter une dépense
+  </button>
+
+  <button type="button" id="ouvrirAjoutRevenu">
+    ➕ Ajouter un revenu
+  </button>
+
+</div>
+
+<!-- 💜 COMPAGNONS+ — FENETRE DE GESTION DES DEPENSES -->
+
+<dialog id="fenetreDepense"
+        aria-labelledby="titreFenetreDepense"
+        style="width:90%;max-width:650px;max-height:85vh;overflow-y:auto;border:1px solid #c9b4df;border-radius:15px;padding:25px;box-sizing:border-box;">
+
+  <h3 id="titreFenetreDepense">💰 Ajouter une dépense</h3>
+
+  <form id="depenseForm">
+    <input id="editDepense" type="hidden"/>
 <label>
       Catégorie
       <select id="categorieDepense">
@@ -1822,7 +1845,8 @@ a {
       Ajouter la dépense
      </button><button class="muted" id="annulerDepense" type="button">Annuler la modification</button>
 </form>
-<div class="stats-grid" id="statsFinances"></div><h3>📊 Résumé par catégorie</h3><div id="resumeCategories"></div><h3>💵 Revenus</h3><form id="revenuForm"><input id="editRevenu" type="hidden"/><label>Source<select id="sourceRevenu"><option>Pension</option><option>Adoption</option><option>Autre</option></select></label><label>Montant CAD<input id="montantRevenu" min="0.01" required="" step="0.01" type="number"/></label><label>Date<input id="dateRevenu" required="" type="date"/></label><label>Description<input id="descriptionRevenu"/></label><button>Enregistrer le revenu</button><button class="muted" id="annulerRevenu" type="button">Annuler la modification</button></form><div id="listeRevenus"></div><h3>🧾 Historique des dépenses</h3><div id="listeDepenses">
+</dialog>
+<div class="stats-grid" id="statsFinances"></div><h3>📊 Résumé par catégorie</h3><div id="resumeCategories"></div><h3>💵 Revenus</h3><dialog id="fenetreRevenu" aria-labelledby="titreFenetreRevenu" style="width:90%;max-width:650px;max-height:85vh;overflow-y:auto;border:1px solid #c9b4df;border-radius:15px;padding:25px;box-sizing:border-box;"><h3 id="titreFenetreRevenu">💰 Ajouter un revenu</h3><form id="revenuForm"><input id="editRevenu" type="hidden"/><label>Source<select id="sourceRevenu"><option>Pension</option><option>Adoption</option><option>Autre</option></select></label><label>Montant CAD<input id="montantRevenu" min="0.01" required="" step="0.01" type="number"/></label><label>Date<input id="dateRevenu" required="" type="date"/></label><label>Description<input id="descriptionRevenu"/></label><button>Enregistrer le revenu</button><button class="muted" id="annulerRevenu" type="button">Annuler la modification</button></form></dialog><div id="listeRevenus"></div><h3>🧾 Historique des dépenses</h3><div id="listeDepenses">
 </div>
 </section>
 <section class="card hidden" id="pension">
@@ -3402,31 +3426,97 @@ function editExpense(i) {
     $('categorieDepense').value=d.categorie;$('montantDepense').value=d.montant;
     $('dateDepense').value=d.date;$('descriptionDepense').value=d.description||'';
     $('animalDepense').value=d.animalId||'';$('porteeDepense').value=d.porteeId||'';
-    show('depenses');$('montantDepense').focus();
+    show('depenses');
+
+$('titreFenetreDepense').textContent = '✏️ Modifier une dépense';
+
+$('fenetreDepense').showModal();
+
+$('montantDepense').focus();
 }
-$('annulerDepense').onclick=()=>{$('depenseForm').reset();$('editDepense').value='';$('dateDepense').value=dateToday();};
+// 💜 COMPAGNONS+ — OUVERTURE ET FERMETURE DES DEPENSES
+
+$('ouvrirAjoutDepense').onclick = () => {
+    $('depenseForm').reset();
+    $('editDepense').value = '';
+    $('dateDepense').value = dateToday();
+
+    $('titreFenetreDepense').textContent = '💰 Ajouter une dépense';
+
+    $('fenetreDepense').showModal();
+};
+
+$('annulerDepense').onclick = () => {
+    $('depenseForm').reset();
+    $('editDepense').value = '';
+    $('dateDepense').value = dateToday();
+
+    $('fenetreDepense').close();
+};
 $('depenseForm').onsubmit=e=>{
     e.preventDefault();
     const i=$('editDepense').value===''?-1:Number($('editDepense').value);
     const d={id:i>=0?state.depenses[i].id:newId(),categorie:$('categorieDepense').value,montant:Number($('montantDepense').value),date:$('dateDepense').value,description:$('descriptionDepense').value,animalId:$('animalDepense').value,porteeId:$('porteeDepense').value};
     const next=[...state.depenses];if(i>=0)next[i]=d;else next.push(d);
-    if(commit('depenses',next)){$('depenseForm').reset();$('editDepense').value='';$('dateDepense').value=dateToday();}
+    if (commit('depenses', next)) {
+    $('depenseForm').reset();
+    $('editDepense').value = '';
+    $('dateDepense').value = dateToday();
+
+    $('fenetreDepense').close();
+}
 };
 
 function editRevenue(i) {
-    const d=state.revenus[i];$('editRevenu').value=i;
-    $('sourceRevenu').value=d.source;$('montantRevenu').value=d.montant;
-    $('dateRevenu').value=d.date;$('descriptionRevenu').value=d.description||'';
-    show('depenses');$('montantRevenu').focus();
+    const d = state.revenus[i];
+
+    $('editRevenu').value = i;
+    $('sourceRevenu').value = d.source;
+    $('montantRevenu').value = d.montant;
+    $('dateRevenu').value = d.date;
+    $('descriptionRevenu').value = d.description || '';
+
+    show('depenses');
+
+    $('titreFenetreRevenu').textContent = '✏️ Modifier un revenu';
+
+    $('fenetreRevenu').showModal();
+
+    $('montantRevenu').focus();
 }
-$('annulerRevenu').onclick=()=>{$('revenuForm').reset();$('editRevenu').value='';$('dateRevenu').value=dateToday();};
+
+// 💜 COMPAGNONS+ — OUVERTURE ET FERMETURE DES REVENUS
+
+$('ouvrirAjoutRevenu').onclick = () => {
+    $('revenuForm').reset();
+    $('editRevenu').value = '';
+    $('dateRevenu').value = dateToday();
+
+    $('titreFenetreRevenu').textContent = '💵 Ajouter un revenu';
+
+    $('fenetreRevenu').showModal();
+};
+
+$('annulerRevenu').onclick = () => {
+    $('revenuForm').reset();
+    $('editRevenu').value = '';
+    $('dateRevenu').value = dateToday();
+
+    $('fenetreRevenu').close();
+};
 $('dateRevenu').value=dateToday();
 $('revenuForm').onsubmit=e=>{
     e.preventDefault();
     const i=$('editRevenu').value===''?-1:Number($('editRevenu').value);
     const d={id:i>=0?state.revenus[i].id:newId(),source:$('sourceRevenu').value,montant:Number($('montantRevenu').value),date:$('dateRevenu').value,description:$('descriptionRevenu').value};
     const next=[...state.revenus];if(i>=0)next[i]=d;else next.push(d);
-    if(commit('revenus',next)){$('revenuForm').reset();$('editRevenu').value='';$('dateRevenu').value=dateToday();}
+   if (commit('revenus', next)) {
+    $('revenuForm').reset();
+    $('editRevenu').value = '';
+    $('dateRevenu').value = dateToday();
+
+    $('fenetreRevenu').close();
+}
 };
 
 // Consentement vidéo facultatif, simulation locale seulement.
