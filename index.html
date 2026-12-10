@@ -1720,7 +1720,7 @@ a {
 <h3>
      Mes compagnons
     </h3>
-<div class="toolbar"><label>🔎 Rechercher un animal<input id="rechercheAnimal" placeholder="Nom, race, notes..."/></label><label>🐾 Filtrer<select id="filtreAnimal"><option value="tous">Tous</option><option value="Chien">Chiens</option><option value="Chat">Chats</option><option value="actifs">Animaux actifs</option><option value="archives">Souvenirs / décédés</option><option value="adoption">Disponibles à l’adoption</option></select></label></div><div class="animal-grid" id="listeAnimaux">
+<div class="toolbar"><label>🔎 Rechercher un animal<input id="rechercheAnimal" placeholder="Nom, race, notes..."/></label><label>🐾 Filtrer<select id="filtreAnimal"><option value="tous">Tous</option> <option value="chiots">Chiots</option> <option value="chiens_adultes">Chiens adultes</option> <option value="chatons">Chatons</option> <option value="chats_adultes">Chats adultes</option> <optgroup label="Autres espèces"> <option value="Lapin">Lapins</option> <option value="Oiseau">Oiseaux</option> <option value="Reptile">Reptiles</option> <option value="Poisson">Poissons</option> <option value="Cheval">Chevaux</option> <option value="Âne">Ânes</option> <option value="Poney">Poneys</option> <option value="Bovin">Bovins</option> <option value="Mouton">Moutons</option> <option value="Chèvre">Chèvres</option> <option value="Cochon">Cochons</option> <option value="Poule">Poules</option> <option value="Canard">Canards</option> <option value="Oie">Oies</option> <option value="Dinde">Dindes</option> <option value="Pigeon">Pigeons</option> <option value="Caille">Cailles</option> <option value="Hamster">Hamsters</option> <option value="Cochon d'Inde">Cochons d'Inde</option> <option value="Furet">Furets</option> <option value="Rat">Rats</option> <option value="Souris">Souris</option> <option value="Gerbille">Gerbilles</option> <option value="Chinchilla">Chinchillas</option> <option value="Hérisson">Hérissons</option> <option value="Alpaga">Alpagas</option> <option value="Lama">Lamas</option> <option value="Autre">Autres animaux</option> </optgroup><option value="Chien">Chiens</option><option value="Chat">Chats</option><option value="actifs">Animaux actifs</option><option value="archives">Souvenirs / décédés</option><option value="adoption">Disponibles à l’adoption</option></select></label></div><div class="animal-grid" id="listeAnimaux">
 </div>
 </section>
 <section class="card hidden" id="sante">
@@ -3365,7 +3365,34 @@ render = function enhancedRender() {
         const status = a.statut || 'actif';
         const searchable = [a.nom,a.espece,a.race,a.notes].join(' ').toLocaleLowerCase('fr-CA');
         if (query && !searchable.includes(query)) return;
-        if (filter === 'Chien' || filter === 'Chat') {if(a.espece !== filter)return;}
+        const appellation = appellationAnimal(a);
+
+switch (filter) {
+    case 'chiots':
+        if (appellation !== 'Chiot') return;
+        break;
+
+    case 'chiens_adultes':
+        if (a.espece !== 'Chien' || appellation === 'Chiot') return;
+        break;
+
+    case 'chatons':
+        if (appellation !== 'Chaton') return;
+        break;
+
+    case 'chats_adultes':
+        if (a.espece !== 'Chat' || appellation === 'Chaton') return;
+        break;
+
+    case 'tous':
+    case 'actifs':
+    case 'archives':
+    case 'adoption':
+        break;
+
+    default:
+        if (a.espece !== filter) return;
+}
         if (filter === 'actifs' && !activeStatus(a)) return;
         if (filter === 'archives' && status !== 'decede') return;
         if (filter === 'adoption' && status !== 'disponible') return;
