@@ -1621,7 +1621,19 @@ a {
 <h2>
      🐶 Mes animaux
     </h2>
-<form id="animalForm">
+<!-- 💜 COMPAGNONS+ — FENETRE DE GESTION DES ANIMAUX -->
+
+<button type="button" id="ouvrirAjoutAnimal">
+    ➕ Ajouter un animal
+</button>
+
+<dialog id="fenetreAnimal"
+    aria-labelledby="titreFenetreAnimal"
+    style="width:90%;max-width:650px;max-height:85vh;overflow-y:auto;border:1px solid #c9b4df;border-radius:15px;padding:25px;box-sizing:border-box;">
+
+    <h3 id="titreFenetreAnimal">🐾 Ajouter un animal</h3>
+
+    <form id="animalForm">
 <input id="editAnimal" type="hidden"/>
 <label>
       Nom
@@ -1717,6 +1729,7 @@ a {
       Annuler la modification
      </button>
 </form>
+</dialog>
 <h3>
      Mes compagnons
     </h3>
@@ -3506,14 +3519,37 @@ state.depenses.forEach((d, i) => {
 
 $('rechercheAnimal').addEventListener('input',render);
 $('filtreAnimal').addEventListener('change',render);
+// 💜 COMPAGNONS+ — FENETRE DE GESTION DES ANIMAUX
+
+$('ouvrirAjoutAnimal').onclick = () => {
+    $('animalForm').reset();
+    $('editAnimal').value = '';
+    $('statutAnimal').value = 'actif';
+    $('origineAnimal').value = '';
+    $('titreFenetreAnimal').textContent = '🐾 Ajouter un animal';
+    $('fenetreAnimal').showModal();
+    $('nom').focus();
+};
+
 const originalEditAnimal = editAnimal;
+
 editAnimal = function(i) {
     originalEditAnimal(i);
-    const a=state.animaux[i];
-    $('statutAnimal').value=a.statut||'actif';
-    $('origineAnimal').value=a.porteeId||'';
+    const a = state.animaux[i];
+    $('statutAnimal').value = a.statut || 'actif';
+    $('origineAnimal').value = a.porteeId || '';
+    $('titreFenetreAnimal').textContent = '✏️ Modifier un animal';
+    $('fenetreAnimal').showModal();
+    $('nom').focus();
 };
-$('annulerAnimal').addEventListener('click',()=>{$('statutAnimal').value='actif';$('origineAnimal').value='';});
+
+$('annulerAnimal').onclick = () => {
+    $('animalForm').reset();
+    $('editAnimal').value = '';
+    $('statutAnimal').value = 'actif';
+    $('origineAnimal').value = '';
+    $('fenetreAnimal').close();
+};
 $('animalForm').onsubmit = async e => {
     e.preventDefault();
     const indexText=$('editAnimal').value;
@@ -3529,7 +3565,11 @@ $('animalForm').onsubmit = async e => {
         catch{alert('Impossible de lire la photo.');return;}
     }
     const next=[...state.animaux]; if(i>=0)next[i]=a;else next.push(a);
-    if(commit('animaux',next)){$('animalForm').reset();$('editAnimal').value='';}
+    if (commit('animaux', next)) {
+    $('animalForm').reset();
+    $('editAnimal').value = '';
+    $('fenetreAnimal').close();
+}
 };
 
 function editLitter(i) {
