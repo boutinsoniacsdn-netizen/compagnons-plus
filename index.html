@@ -3411,7 +3411,74 @@ switch (filter) {
         if (filter === 'adoption' && status !== 'disponible') return;
         const origin = porteeById(a.porteeId);
         const d = row(cards,[`🐾 ${a.nom}`, [appellationAnimal(a),a.race].filter(Boolean).join(' — '),a.sexe,a.naissance,a.poids?`Poids : ${a.poids} kg`:'',`Statut : ${status}`,origin?`Portée : ${porteeLabel(origin)}`:'',a.notes],[action('✏️ Modifier',()=>editAnimal(i)),action('🗑️ Supprimer',()=>remove('animaux',i),true)]);
-        if(a.photo){const img=document.createElement('img');img.src=a.photo;img.alt='Photo de '+a.nom;d.prepend(img);}
+        // 💜 COMPAGNONS+ — PHOTO ET TELECHARGEMENT
+if (a.photo) {
+    const img = document.createElement('img');
+    img.src = a.photo;
+    img.alt = 'Photo de ' + a.nom;
+    img.style.cursor = 'zoom-in';
+img.title = 'Cliquer pour agrandir la photo';
+
+img.onclick = () => {
+    const fenetre = document.createElement('dialog');
+
+    fenetre.style.cssText =
+        'width:90%;max-width:900px;max-height:90vh;' +
+        'border:2px solid #c9b4df;border-radius:15px;' +
+        'padding:20px;text-align:center;overflow:auto;';
+
+    const titre = document.createElement('h3');
+    titre.textContent = '📷 ' + a.nom;
+
+    const grandePhoto = document.createElement('img');
+    grandePhoto.src = a.photo;
+    grandePhoto.alt = 'Photo de ' + a.nom;
+    grandePhoto.style.cssText =
+        'display:block;width:auto;max-width:100%;' +
+        'height:auto;max-height:65vh;object-fit:contain;' +
+        'margin:15px auto;border-radius:10px;';
+
+    const fermer = document.createElement('button');
+    fermer.type = 'button';
+    fermer.textContent = 'Fermer';
+    fermer.onclick = () => fenetre.close();
+
+    fenetre.append(titre, grandePhoto, fermer);
+    document.body.appendChild(fenetre);
+
+    fenetre.addEventListener('close', () => {
+        fenetre.remove();
+    }, { once: true });
+
+    fenetre.showModal();
+};
+
+d.prepend(img);
+
+    const boutonTelecharger = document.createElement('button');
+    boutonTelecharger.type = 'button';
+    boutonTelecharger.textContent = '⬇️ Télécharger la photo';
+    boutonTelecharger.style.cssText = 'margin-top:8px;font-size:12px;';
+
+    boutonTelecharger.onclick = () => {
+        const format = a.photo.match(/^data:image\/([^;]+);/i);
+        const extension = format
+            ? format[1].replace('jpeg', 'jpg')
+            : 'jpg';
+
+        const nomFichier = (a.nom || 'Animal')
+            .replace(/[^a-zA-Z0-9À-ÿ_-]/g, '-');
+
+        const lien = document.createElement('a');
+        lien.href = a.photo;
+        lien.download = nomFichier + '.' + extension;
+        document.body.appendChild(lien);
+        lien.click();
+        lien.remove();
+    };
+
+    d.appendChild(boutonTelecharger);
+}
     });
     const pList = $('listePortees'); pList.replaceChildren();
     state.portees.forEach((p,i)=>{
