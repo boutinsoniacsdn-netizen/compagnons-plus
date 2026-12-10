@@ -1648,6 +1648,29 @@ a {
 <option>
         Poisson
        </option>
+<option>Cheval</option>
+<option>Âne</option>
+<option>Poney</option>
+<option>Bovin</option>
+<option>Mouton</option>
+<option>Chèvre</option>
+<option>Cochon</option>
+<option>Poule</option>
+<option>Canard</option>
+<option>Oie</option>
+<option>Dinde</option>
+<option>Pigeon</option>
+<option>Caille</option>
+<option>Hamster</option>
+<option>Cochon d'Inde</option>
+<option>Furet</option>
+<option>Rat</option>
+<option>Souris</option>
+<option>Gerbille</option>
+<option>Chinchilla</option>
+<option>Hérisson</option>
+<option>Alpaga</option>
+<option>Lama</option>
 <option>
         Autre
        </option>
@@ -3347,7 +3370,7 @@ render = function enhancedRender() {
         if (filter === 'archives' && status !== 'decede') return;
         if (filter === 'adoption' && status !== 'disponible') return;
         const origin = porteeById(a.porteeId);
-        const d = row(cards,[`🐾 ${a.nom}`, [a.espece,a.race].filter(Boolean).join(' — '),a.sexe,a.naissance,a.poids?`Poids : ${a.poids} kg`:'',`Statut : ${status}`,origin?`Portée : ${porteeLabel(origin)}`:'',a.notes],[action('✏️ Modifier',()=>editAnimal(i)),action('🗑️ Supprimer',()=>remove('animaux',i),true)]);
+        const d = row(cards,[`🐾 ${a.nom}`, [appellationAnimal(a),a.race].filter(Boolean).join(' — '),a.sexe,a.naissance,a.poids?`Poids : ${a.poids} kg`:'',`Statut : ${status}`,origin?`Portée : ${porteeLabel(origin)}`:'',a.notes],[action('✏️ Modifier',()=>editAnimal(i)),action('🗑️ Supprimer',()=>remove('animaux',i),true)]);
         if(a.photo){const img=document.createElement('img');img.src=a.photo;img.alt='Photo de '+a.nom;d.prepend(img);}
     });
     const pList = $('listePortees'); pList.replaceChildren();
@@ -3613,6 +3636,48 @@ function groupeAgeAnimalDepense(animal, dateReference = dateToday()) {
     if (age < 60) return "2 a 5 ans";
 
     return "5 ans et plus";
+}
+// 💜 COMPAGNONS+ — APPELLATION DES ANIMAUX SELON LEUR AGE
+
+function appellationAnimal(animal, dateReference = dateToday()) {
+    const age = ageAnimalDepense(animal, dateReference);
+    const espece = normaliserAssociationDepense(animal.espece);
+
+    if (age === null) {
+        return animal.espece;
+    }
+
+    const appellations = {
+        chien: { bebe: "Chiot", mois: 12 },
+        chat: { bebe: "Chaton", mois: 12 },
+        lapin: { bebe: "Lapereau", mois: 6 },
+        cheval: { bebe: "Poulain", mois: 12 },
+        ane: { bebe: "Ânon", mois: 12 },
+        poney: { bebe: "Poulain", mois: 12 },
+        bovin: { bebe: "Veau", mois: 12 },
+        mouton: { bebe: "Agneau", mois: 12 },
+        chevre: { bebe: "Chevreau", mois: 12 },
+        cochon: { bebe: "Porcelet", mois: 6 },
+        poule: { bebe: "Poussin", mois: 2 },
+        canard: { bebe: "Caneton", mois: 2 },
+        oie: { bebe: "Oison", mois: 3 },
+        dinde: { bebe: "Dindonneau", mois: 3 },
+        pigeon: { bebe: "Pigeonneau", mois: 2 },
+        caille: { bebe: "Cailleteau", mois: 2 },
+        furet: { bebe: "Fureton", mois: 6 },
+        rat: { bebe: "Raton", mois: 2 },
+        souris: { bebe: "Souriceau", mois: 2 },
+        herisson: { bebe: "Choupisson", mois: 2 },
+        poisson: { bebe: "Alevin", mois: 1 }
+    };
+
+    const regle = appellations[espece];
+
+    if (regle && age < regle.mois) {
+        return regle.bebe;
+    }
+
+    return animal.espece;
 }
 // 💜 COMPAGNONS+ — CHOIX DES ASSOCIATIONS FINANCIERES
 
